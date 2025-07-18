@@ -35,11 +35,14 @@ public class CoconaCommandResolver : ICoconaCommandResolver
             {
                 if (!_commandMatcher.TryGetCommand(commandName, commandCollection, out matchedCommand))
                 {
-                    throw new CommandNotFoundException(
-                        commandName,
-                        commandCollection,
-                        $"The specified command '{commandName}' was not found."
+                    // Instead of throwing, return an unsuccessful result with the parsed command line
+                    // This allows the dispatcher to check for a fallback command
+                    var unparsedCommandLine = new ParsedCommandLine(
+                        Array.Empty<CommandOption>(),
+                        Array.Empty<CommandArgument>(),
+                        args.ToArray() // Pass all args as unknown/unparsed
                     );
+                    return new CommandResolverResult(false, commandCollection, unparsedCommandLine, null, subCommandStack);
                 }
 
                 // NOTE: Skip a first argument that is command name.

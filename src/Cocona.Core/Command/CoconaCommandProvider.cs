@@ -265,6 +265,7 @@ public class CoconaCommandProvider : ICoconaCommandProvider
         var commandAttr = commandMethodDesc.CommandAttribute;
 
         var isPrimaryCommand = commandMethodDesc.IsPrimaryCommand;
+        var isFallbackCommand = commandMethodDesc.IsFallbackCommand;
         var isHidden = commandMethodDesc.IsHidden;
         var isIgnoreUnknownOptions = commandMethodDesc.IsIgnoreUnknownOptions;
 
@@ -335,6 +336,7 @@ public class CoconaCommandProvider : ICoconaCommandProvider
 
         var flags = (isHidden ? CommandFlags.Hidden : CommandFlags.None) |
                     (((isSingleCommand && isUnnamedCommand) || isPrimaryCommand) ? CommandFlags.Primary : CommandFlags.None) |
+                    (isFallbackCommand ? CommandFlags.Fallback : CommandFlags.None) |
                     (isIgnoreUnknownOptions ? CommandFlags.IgnoreUnknownOptions : CommandFlags.None) |
                     (isUnnamedCommand ? CommandFlags.Unnamed : CommandFlags.None);
 
@@ -527,6 +529,7 @@ public class CoconaCommandProvider : ICoconaCommandProvider
         var commandAttr = default(CommandAttribute);
         var isHidden = false;
         var isPrimaryCommand = false;
+        var isFallbackCommand = false;
         var isIgnoreUnknownOptions = false;
         var optionLikeCommands = new List<IOptionLikeCommandMetadata>();
         var commandMethodForwardedToAttr = default(CommandMethodForwardedToAttribute);
@@ -543,6 +546,9 @@ public class CoconaCommandProvider : ICoconaCommandProvider
                     break;
                 case PrimaryCommandAttribute _:
                     isPrimaryCommand = true;
+                    break;
+                case FallbackCommandAttribute _:
+                    isFallbackCommand = true;
                     break;
                 case IgnoreUnknownOptionsAttribute _:
                     isIgnoreUnknownOptions = true;
@@ -562,7 +568,7 @@ public class CoconaCommandProvider : ICoconaCommandProvider
         }
         isIgnoreUnknownOptions |= methodInfo.DeclaringType.GetCustomAttribute<IgnoreUnknownOptionsAttribute>() != null;
 
-        return new CommandMethodDescriptor(commandAttr, isHidden, isPrimaryCommand, isIgnoreUnknownOptions, optionLikeCommands, commandMethodForwardedToAttr);
+        return new CommandMethodDescriptor(commandAttr, isHidden, isPrimaryCommand, isFallbackCommand, isIgnoreUnknownOptions, optionLikeCommands, commandMethodForwardedToAttr);
     }
 
     private class CommandParameterAttributeSet
@@ -824,15 +830,17 @@ public class CoconaCommandProvider : ICoconaCommandProvider
         public CommandAttribute? CommandAttribute { get; }
         public bool IsHidden { get; }
         public bool IsPrimaryCommand { get; }
+        public bool IsFallbackCommand { get; }
         public bool IsIgnoreUnknownOptions { get; }
         public IReadOnlyList<IOptionLikeCommandMetadata> OptionLikeCommands { get; }
         public CommandMethodForwardedToAttribute? CommandMethodForwardedTo { get; }
 
-        public CommandMethodDescriptor(CommandAttribute? commandAttr, bool isHidden, bool isPrimaryCommand, bool isIgnoreUnknownOptions, IReadOnlyList<IOptionLikeCommandMetadata> optionLikeCommands, CommandMethodForwardedToAttribute? commandMethodForwardedTo)
+        public CommandMethodDescriptor(CommandAttribute? commandAttr, bool isHidden, bool isPrimaryCommand, bool isFallbackCommand, bool isIgnoreUnknownOptions, IReadOnlyList<IOptionLikeCommandMetadata> optionLikeCommands, CommandMethodForwardedToAttribute? commandMethodForwardedTo)
         {
             CommandAttribute = commandAttr;
             IsHidden = isHidden;
             IsPrimaryCommand = isPrimaryCommand;
+            IsFallbackCommand = isFallbackCommand;
             IsIgnoreUnknownOptions = isIgnoreUnknownOptions;
             OptionLikeCommands = optionLikeCommands;
             CommandMethodForwardedTo = commandMethodForwardedTo;

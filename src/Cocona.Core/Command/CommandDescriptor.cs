@@ -18,6 +18,7 @@ public class CommandDescriptor
     public CommandFlags Flags { get; }
     public bool IsPrimaryCommand => (Flags & CommandFlags.Primary) == CommandFlags.Primary;
     public bool IsHidden => (Flags & CommandFlags.Hidden) == CommandFlags.Hidden;
+    public bool IsFallbackCommand => (Flags & CommandFlags.Fallback) == CommandFlags.Fallback;
 
     public IReadOnlyList<ICommandParameterDescriptor> Parameters { get; }
     public IReadOnlyList<CommandOptionDescriptor> Options { get; }
@@ -72,4 +73,9 @@ public enum CommandFlags
     /// The command has no user-defined command name.
     /// </summary>
     Unnamed = 1 << 4,
+
+    /// <summary>
+    /// The command handles any unmatched commands.
+    /// </summary>
+    Fallback = 1 << 5,
 }

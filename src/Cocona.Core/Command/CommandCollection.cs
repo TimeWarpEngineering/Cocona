@@ -4,6 +4,7 @@ public class CommandCollection
 {
     public IReadOnlyList<CommandDescriptor> All { get; }
     public CommandDescriptor? Primary { get; }
+    public CommandDescriptor? Fallback { get; }
 
     public string Description { get; } = string.Empty; // TODO:
 
@@ -21,6 +22,14 @@ public class CommandCollection
                     throw new CoconaException($"The commands contain more than one primary command. A primary command must be unique.: {string.Join(", ", commands.Where(x => x.IsPrimaryCommand).Select(x => x.Name))}");
                 }
                 Primary = command;
+            }
+            if (command.IsFallbackCommand)
+            {
+                if (Fallback != null)
+                {
+                    throw new CoconaException($"The commands contain more than one fallback command. A fallback command must be unique.: {string.Join(", ", commands.Where(x => x.IsFallbackCommand).Select(x => x.Name))}");
+                }
+                Fallback = command;
             }
         }
     }

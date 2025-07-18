@@ -1,5 +1,6 @@
 using Cocona.Application;
 using Cocona.Command.Features;
+using Cocona.CommandLine;
 using Cocona.Resources;
 
 namespace Cocona.Command.Dispatcher;
@@ -92,6 +93,42 @@ public class CoconaCommandDispatcher : ICoconaCommandDispatcher
         }
         else
         {
+            // Check if there's a fallback command to handle unmatched commands
+            var fallbackCommand = commandResolverResult.CommandCollection.Fallback;
+            if (fallbackCommand != null && commandResolverResult.ParsedCommandLine != null)
+            {
+                // Create a new parsed command line with the attempted command as the first argument
+                var attemptedCommand = commandResolverResult.ParsedCommandLine.UnknownOptions.FirstOrDefault() ?? string.Empty;
+                var remainingArgs = commandResolverResult.ParsedCommandLine.UnknownOptions.Skip(1).ToArray();
+                
+                // Create new arguments list with the attempted command as first argument
+                var fallbackArgs = new List<CommandArgument>();
+                fallbackArgs.Add(new CommandArgument(attemptedCommand, 0));
+                for (var i = 0; i < remainingArgs.Length; i++)
+                {
+                    fallbackArgs.Add(new CommandArgument(remainingArgs[i], i + 1));
+                }
+                
+                // Create a new ParsedCommandLine for the fallback command
+                var fallbackParsedCommandLine = new ParsedCommandLine(
+                    commandResolverResult.ParsedCommandLine.Options,
+                    fallbackArgs,
+                    Array.Empty<string>() // No unparsed arguments for fallback
+                );
+                
+                // Create a successful result with the fallback command
+                var fallbackResult = new CommandResolverResult(
+                    true,
+                    commandResolverResult.CommandCollection,
+                    fallbackParsedCommandLine,
+                    fallbackCommand,
+                    commandResolverResult.SubCommandStack ?? Array.Empty<CommandDescriptor>()
+                );
+                
+                // Recursively dispatch to the fallback command
+                return await DispatchAsync(fallbackResult, cancellationToken).ConfigureAwait(false);
+            }
+            
             throw new CommandNotFoundException(
                 string.Empty,
                 commandResolverResult.CommandCollection,
