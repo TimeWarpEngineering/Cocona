@@ -88,6 +88,15 @@ public class CoconaCommandResolver : ICoconaCommandResolver
             return new CommandResolverResult(true, commandCollection, parsedCommandLine, matchedCommand, subCommandStack);
         }
 
+        // No command matched - check if there's a fallback command
+        if (commandCollection.Fallback != null && args.Count > 0)
+        {
+            // Parse the command line as if all arguments are for the fallback
+            // The first argument is the attempted command name
+            var fallbackParsedCommandLine = _commandLineParser.ParseCommand(args, Array.Empty<ICommandOptionDescriptor>(), commandCollection.Fallback.Arguments);
+            return new CommandResolverResult(false, commandCollection, fallbackParsedCommandLine, null, subCommandStack);
+        }
+
         return new CommandResolverResult(false, commandCollection, null, null, null);
     }
 }

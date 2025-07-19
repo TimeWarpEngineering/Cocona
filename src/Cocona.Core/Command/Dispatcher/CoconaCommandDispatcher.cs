@@ -97,7 +97,23 @@ public class CoconaCommandDispatcher : ICoconaCommandDispatcher
             var fallbackCommand = commandResolverResult.CommandCollection.Fallback;
             if (fallbackCommand != null && commandResolverResult.ParsedCommandLine != null)
             {
-                // Create a new parsed command line with the attempted command as the first argument
+                // If we have parsed arguments, use them directly (sub-command fallback case)
+                if (commandResolverResult.ParsedCommandLine.Arguments.Any())
+                {
+                    // Create a successful result with the fallback command
+                    var subCommandFallbackResult = new CommandResolverResult(
+                        true,
+                        commandResolverResult.CommandCollection,
+                        commandResolverResult.ParsedCommandLine,
+                        fallbackCommand,
+                        commandResolverResult.SubCommandStack ?? Array.Empty<CommandDescriptor>()
+                    );
+                    
+                    // Recursively dispatch to the fallback command
+                    return await DispatchAsync(subCommandFallbackResult, cancellationToken).ConfigureAwait(false);
+                }
+                
+                // Original fallback logic for unknown options
                 var attemptedCommand = commandResolverResult.ParsedCommandLine.UnknownOptions.FirstOrDefault() ?? string.Empty;
                 var remainingArgs = commandResolverResult.ParsedCommandLine.UnknownOptions.Skip(1).ToArray();
                 
