@@ -183,6 +183,7 @@ public static class CoconaCommandsBuilderExtensions
         return new CommandConventionBuilder(conventions)
             .FromBuilder()
             .WithName("__fallback__")  // Internal name, won't be shown in help
-            .WithMetadata(new FallbackCommandAttribute());
+            .WithMetadata(new FallbackCommandAttribute())
+            .WithMetadata(new HiddenAttribute());  // Hide from help by default
     }
 }

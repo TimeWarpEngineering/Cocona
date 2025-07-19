@@ -72,11 +72,35 @@ app.AddSubCommand("git", git =>
     });
 });
 
-// Root fallback
+// Demonstration: Add a custom help command alongside built-in --help
+app.AddCommand("help", ([Argument] string? command) =>
+{
+    if (string.IsNullOrEmpty(command))
+    {
+        Console.WriteLine("🚀 Enhanced Help");
+        Console.WriteLine("Built-in commands: status, git");
+        Console.WriteLine("Use 'app help <command>' for detailed help");
+        Console.WriteLine("Use 'app --help' for standard help");
+    }
+    else
+    {
+        Console.WriteLine($"🚀 Enhanced help for: {command}");
+    }
+});
+
+// Root fallback - can intercept help-like patterns
 app.AddFallbackCommand(([Argument] string cmd, [Argument] string[]? args) =>
 {
+    // Intercept question mark for quick help
+    if (cmd == "?" || cmd == "h")
+    {
+        Console.WriteLine("❓ Quick Help: Use 'app help' or 'app --help'");
+        return 0;
+    }
+    
     Console.WriteLine($"Root fallback: {cmd}");
-    return 0;
+    Console.WriteLine("💡 Try: app help");
+    return 1;
 });
 
 await app.RunAsync();

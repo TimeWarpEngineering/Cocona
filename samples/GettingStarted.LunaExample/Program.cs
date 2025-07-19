@@ -42,8 +42,7 @@ app.AddSubCommand("repo", x =>
         }
         
         return ExecuteGhq(ghqArgs);
-    })
-    .WithMetadata(new HiddenAttribute());
+    });
 });
 
 // Add other sub-command groups that might be enhanced later
