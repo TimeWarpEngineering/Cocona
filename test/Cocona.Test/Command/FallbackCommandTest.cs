@@ -211,6 +211,73 @@ namespace Cocona.Test.Command
             }
         }
 
+        [Fact]
+        public async Task Async_Fallback_Command_Task_Should_Work()
+        {
+            // Arrange
+            CommandTestAsyncFallback.Reset();
+            var services = CreateDefaultServices<CommandTestAsyncFallback>(new[] { "unknown", "async1", "async2" });
+            var serviceProvider = services.BuildServiceProvider();
+            
+            var dispatcher = serviceProvider.GetRequiredService<ICoconaCommandDispatcher>();
+            var commandProvider = serviceProvider.GetRequiredService<ICoconaCommandProvider>();
+            var commandResolver = serviceProvider.GetRequiredService<ICoconaCommandResolver>();
+            var commands = commandProvider.GetCommandCollection();
+            
+            // Act
+            var result = commandResolver.ParseAndResolve(commands, new[] { "unknown", "async1", "async2" });
+            await dispatcher.DispatchAsync(result);
+            
+            // Assert
+            CommandTestAsyncFallback.LastFallbackCommand.Should().Be("unknown");
+            CommandTestAsyncFallback.LastFallbackArgs.Should().BeEquivalentTo(new[] { "async1", "async2" });
+            CommandTestAsyncFallback.WasAsync.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task Async_Fallback_Command_TaskInt_Should_Work()
+        {
+            // Arrange
+            CommandTestAsyncFallbackTaskInt.Reset();
+            var services = CreateDefaultServices<CommandTestAsyncFallbackTaskInt>(new[] { "unknown", "test" });
+            var serviceProvider = services.BuildServiceProvider();
+            
+            var dispatcher = serviceProvider.GetRequiredService<ICoconaCommandDispatcher>();
+            var commandProvider = serviceProvider.GetRequiredService<ICoconaCommandProvider>();
+            var commandResolver = serviceProvider.GetRequiredService<ICoconaCommandResolver>();
+            var commands = commandProvider.GetCommandCollection();
+            
+            // Act
+            var result = commandResolver.ParseAndResolve(commands, new[] { "unknown", "test" });
+            var exitCode = await dispatcher.DispatchAsync(result);
+            
+            // Assert
+            exitCode.Should().Be(42);
+            CommandTestAsyncFallbackTaskInt.LastFallbackCommand.Should().Be("unknown");
+        }
+
+        [Fact]
+        public async Task Async_Fallback_Command_ValueTask_Should_Work()
+        {
+            // Arrange
+            CommandTestAsyncFallbackValueTask.Reset();
+            var services = CreateDefaultServices<CommandTestAsyncFallbackValueTask>(new[] { "unknown-value-task" });
+            var serviceProvider = services.BuildServiceProvider();
+            
+            var dispatcher = serviceProvider.GetRequiredService<ICoconaCommandDispatcher>();
+            var commandProvider = serviceProvider.GetRequiredService<ICoconaCommandProvider>();
+            var commandResolver = serviceProvider.GetRequiredService<ICoconaCommandResolver>();
+            var commands = commandProvider.GetCommandCollection();
+            
+            // Act
+            var result = commandResolver.ParseAndResolve(commands, new[] { "unknown-value-task" });
+            await dispatcher.DispatchAsync(result);
+            
+            // Assert
+            CommandTestAsyncFallbackValueTask.LastFallbackCommand.Should().Be("unknown-value-task");
+            CommandTestAsyncFallbackValueTask.WasAsync.Should().BeTrue();
+        }
+
         public class CommandTestMultipleFallback
         {
             [FallbackCommand]
@@ -221,6 +288,72 @@ namespace Cocona.Test.Command
             [FallbackCommand]
             public void FallbackHandler2(string command, string[] args)
             {
+            }
+        }
+
+        public class CommandTestAsyncFallback
+        {
+            public static string LastFallbackCommand { get; private set; }
+            public static string[] LastFallbackArgs { get; private set; }
+            public static bool WasAsync { get; private set; }
+
+            public static void Reset()
+            {
+                LastFallbackCommand = null;
+                LastFallbackArgs = null;
+                WasAsync = false;
+            }
+
+            public void KnownCommand()
+            {
+                // Regular command
+            }
+
+            [FallbackCommand]
+            public async Task FallbackHandler([Argument] string command, [Argument] string[] args)
+            {
+                await Task.Delay(10); // Simulate async work
+                LastFallbackCommand = command;
+                LastFallbackArgs = args ?? Array.Empty<string>();
+                WasAsync = true;
+            }
+        }
+
+        public class CommandTestAsyncFallbackTaskInt
+        {
+            public static string LastFallbackCommand { get; private set; }
+
+            public static void Reset()
+            {
+                LastFallbackCommand = null;
+            }
+
+            [FallbackCommand]
+            public async Task<int> FallbackHandler([Argument] string command, [Argument] string[] args)
+            {
+                await Task.Delay(10); // Simulate async work
+                LastFallbackCommand = command;
+                return 42; // Custom exit code
+            }
+        }
+
+        public class CommandTestAsyncFallbackValueTask
+        {
+            public static string LastFallbackCommand { get; private set; }
+            public static bool WasAsync { get; private set; }
+
+            public static void Reset()
+            {
+                LastFallbackCommand = null;
+                WasAsync = false;
+            }
+
+            [FallbackCommand]
+            public async ValueTask FallbackHandler([Argument] string command, [Argument] string[]? args = null)
+            {
+                await Task.Delay(10); // Simulate async work
+                LastFallbackCommand = command;
+                WasAsync = true;
             }
         }
     }
