@@ -47,7 +47,20 @@ internal class BootstrapHostBuilder : IHostBuilder
         };
 
         var appLocation = Assembly.GetCallingAssembly().Location;
-        configuration.SetBasePath(Path.GetDirectoryName(appLocation)!);
+        string basePath;
+
+        if (string.IsNullOrEmpty(appLocation))
+        {
+            // Single-file app - use the executable's directory
+            basePath = AppContext.BaseDirectory;
+        }
+        else
+        {
+            // Regular app - use assembly's directory
+            basePath = Path.GetDirectoryName(appLocation)!;
+        }
+
+        configuration.SetBasePath(basePath);
         configuration.AddConfiguration(hostConfiguration, true);
         foreach (var action in _configureAppConfigs)
         {
