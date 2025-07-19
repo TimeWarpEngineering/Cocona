@@ -40,6 +40,7 @@ CoconaApp.Run((string? name, bool hey) =>
     - [Arguments](#arguments)
     - [Sub-commands](#sub-commands)
     - [Option-like commands](#option-like-commands)
+    - [Fallback command](#fallback-command)
 - [Cocona in action](#cocona-in-action)
     - [Parameter set](#parameter-set)
     - [Exit code](#exit-code)
@@ -557,6 +558,81 @@ Hello Alice!
 - Any previous options or arguments specified by OptionLikeCommand will be ignored.
     - Example: If `--foo --bar --optionlikecommand --baz arg0` and `--optionlikecommand` is an Option-like command, the command will be passed `--baz arg0`.
 - Arguments are not displayed in help.
+
+### Fallback command
+The fallback command is a way to handle any unmatched commands. This is useful when building wrapper applications or tools that need to delegate unknown commands to other programs.
+
+For example, if you're building a CLI tool that wraps another tool with additional functionality, you can use the fallback command to pass through any unrecognized commands.
+
+```csharp
+var app = CoconaApp.Create();
+app.AddCommand("status", () => Console.WriteLine("Status: OK"));
+app.AddCommand("version", () => Console.WriteLine("Version: 1.0.0"));
+
+// This method will handle any command that doesn't match the above
+app.AddFallbackCommand(([Argument] string command, [Argument] string[] args) =>
+{
+    Console.WriteLine($"Unknown command: {command}");
+    Console.WriteLine($"Arguments: {string.Join(", ", args)}");
+    // You could execute another program here
+    // return Process.Start(command, args).ExitCode;
+});
+
+app.Run();
+```
+
+<details><summary>Class-based style (for .NET Standard / .NET 5)</summary>
+
+```csharp
+class Program
+{
+    static void Main(string[] args) => CoconaApp.Run<Program>(args);
+
+    [Command]
+    public void Status() => Console.WriteLine("Status: OK");
+
+    [Command]
+    public void Version() => Console.WriteLine("Version: 1.0.0");
+
+    [FallbackCommand]
+    public int HandleUnknownCommand([Argument] string command, [Argument] string[] args)
+    {
+        Console.WriteLine($"Unknown command: {command}");
+        Console.WriteLine($"Arguments: {string.Join(", ", args)}");
+        // You could execute another program here
+        // return Process.Start(command, args).ExitCode;
+        return 1;
+    }
+}
+```
+</details>
+
+```bash
+$ ./myapp status
+Status: OK
+
+$ ./myapp version
+Version: 1.0.0
+
+$ ./myapp unknown --some-flag arg1 arg2
+Unknown command: unknown
+Arguments: --some-flag, arg1, arg2
+```
+
+**Features:**
+- Only one fallback command can be defined per command set
+- The fallback command receives the attempted command name as the first argument
+- All remaining arguments and options are passed as a string array
+- Supports both synchronous and asynchronous methods (returning `Task`, `Task<int>`, `ValueTask`, or `ValueTask<int>`)
+- Can return an exit code by returning `int` or `Task<int>`
+
+**Common use cases:**
+- Building wrapper CLIs that extend existing tools
+- Creating proxy commands that delegate to other programs
+- Implementing dynamic command routing
+- Providing custom "command not found" handling
+
+- See: [samples/GettingStarted.FallbackCommand](samples/GettingStarted.FallbackCommand)
 
 ## Cocona in action
 

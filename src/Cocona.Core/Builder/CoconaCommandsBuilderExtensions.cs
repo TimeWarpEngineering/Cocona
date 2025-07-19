@@ -163,4 +163,26 @@ public static class CoconaCommandsBuilderExtensions
         }
         return builder;
     }
+
+    /// <summary>
+    /// Adds a fallback command that handles any unmatched commands.
+    /// Only one fallback command can be defined per command set.
+    /// </summary>
+    /// <param name="builder"></param>
+    /// <param name="commandBody">The delegate to execute for unmatched commands. 
+    /// Should accept a string command name and optional string[] args parameters.</param>
+    /// <returns></returns>
+    public static CommandConventionBuilder AddFallbackCommand(this ICoconaCommandsBuilder builder, Delegate commandBody)
+    {
+        ThrowHelper.ThrowIfNull(commandBody);
+
+        var conventions = new List<Action<ICommandBuilder>>();
+        var commandSource = new DelegateCommandDataSource(commandBody, conventions, builder.GetFilters().ToArray());
+        builder.Add(commandSource);
+        
+        return new CommandConventionBuilder(conventions)
+            .FromBuilder()
+            .WithName("__fallback__")  // Internal name, won't be shown in help
+            .WithMetadata(new FallbackCommandAttribute());
+    }
 }
