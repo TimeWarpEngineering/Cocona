@@ -95,6 +95,22 @@ class AsyncFallbackExamples
     }
 }
 
+// Example 5: Static Fallback Command (no instance required)
+class StaticFallbackExample
+{
+    [FallbackCommand]
+    public static async Task<int> HandleUnknownCommand([Argument] string command, [Argument] string[]? args)
+    {
+        Console.WriteLine($"[Static] Unknown command: {command}");
+        
+        // Static methods can still use DI for parameters
+        // Example: logging without needing instance data
+        await Task.Delay(100);
+        
+        return 1; // Command not found
+    }
+}
+
 // Example usage in a minimal API style with async fallback
 class MinimalApiAsyncExample
 {

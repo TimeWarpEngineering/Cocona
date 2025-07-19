@@ -215,6 +215,28 @@ public void Hello(string name, bool hey) { ... }
 ```
 </details>
 
+**Static Methods:** Cocona now supports static command methods, which is useful for utility commands that don't need instance data:
+
+```csharp
+public class MathCommands
+{
+    [Command]
+    public static int Add(int a, int b)
+    {
+        Console.WriteLine($"{a} + {b} = {a + b}");
+        return 0;
+    }
+    
+    [Command]
+    public static async Task<int> CalculateAsync(string expression)
+    {
+        await Task.Delay(100); // Simulate async calculation
+        Console.WriteLine($"Result: {expression} = 42");
+        return 0;
+    }
+}
+```
+
 If the parameter of a method is defined as nullable, Cocona will treat them as non-mandatory option for a command. (That is, the parameters are treated as **required option** by default excepts boolean).
 If a parameter is boolean, it's assumed that `false` default value is specified.
 
@@ -625,6 +647,7 @@ Arguments: --some-flag, arg1, arg2
 - All remaining arguments and options are passed as a string array
 - Supports both synchronous and asynchronous methods (returning `Task`, `Task<int>`, `ValueTask`, or `ValueTask<int>`)
 - Can return an exit code by returning `int` or `Task<int>`
+- Supports static methods (no instance required)
 
 **Common use cases:**
 - Building wrapper CLIs that extend existing tools
