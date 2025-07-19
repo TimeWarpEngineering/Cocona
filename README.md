@@ -655,7 +655,47 @@ Arguments: --some-flag, arg1, arg2
 - Implementing dynamic command routing
 - Providing custom "command not found" handling
 
+**Help Override:**
+
+Fallback commands can intercept `--help` requests to provide unified help that includes information from both your CLI and any wrapped tools:
+
+```csharp
+// Enable help override to intercept --help
+app.AddFallbackCommand(([Argument] string command, [Argument] string[] args) =>
+{
+    if (command == "help")
+    {
+        Console.WriteLine("My CLI - Extended Features");
+        Console.WriteLine("Commands:");
+        Console.WriteLine("  status    Show status");
+        Console.WriteLine("  ...");
+        Console.WriteLine();
+        Console.WriteLine("All other commands are passed to the underlying tool.");
+        return 0;
+    }
+    
+    // Pass through to underlying tool
+    return ExecuteUnderlyingTool(command, args);
+}, overrideBuiltInHelp: true);  // Enable help override
+```
+
+For class-based commands:
+```csharp
+[FallbackCommand(OverrideBuiltInHelp = true)]
+public int HandleFallback([Argument] string command, [Argument] string[] args)
+{
+    if (command == "help")
+    {
+        // Show unified help
+    }
+    // ...
+}
+```
+
+This ensures `myapp --help` and `myapp help` show the same unified help, perfect for CLI wrappers that need to document both their enhancements and the underlying tool's features.
+
 - See: [samples/GettingStarted.FallbackCommand](samples/GettingStarted.FallbackCommand)
+- See: [samples/GettingStarted.LunaExample](samples/GettingStarted.LunaExample) for a complete CLI wrapper example
 
 ## Cocona in action
 

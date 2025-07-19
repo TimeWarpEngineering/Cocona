@@ -121,3 +121,10 @@ dotnet pack ./src/Cocona.Lite/Cocona.Lite.csproj -c Release -o ~/local-nuget-fee
 - Follow existing patterns for command discovery and parameter binding
 - Add corresponding samples to demonstrate new features
 - Ensure help generation works correctly for new option types
+
+### FallbackCommand with Help Override
+- FallbackCommand can intercept `--help` with `OverrideBuiltInHelp = true`
+- Help override is checked early in `CoconaCommandResolver.ParseAndResolve`
+- Works with both minimal API (`AddFallbackCommand(delegate, overrideBuiltInHelp: true)`) and class-based (`[FallbackCommand(OverrideBuiltInHelp = true)]`)
+- Enables unified help for CLI wrappers that need to show both their features and underlying tool options
+- See Luna example for complete implementation
