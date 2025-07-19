@@ -42,6 +42,18 @@ dotnet test --logger "console;verbosity=detailed"
 dotnet test --filter "FullyQualifiedName~CommandTest"
 ```
 
+### Publishing to Local NuGet Feed
+```bash
+# Quick publish all packages to local feed
+cd /home/steventcramer/worktrees/github.com/TimeWarpEngineering/Cocona/default-command
+dotnet pack ./src/Cocona.Core/Cocona.Core.csproj -c Release -o ~/local-nuget-feed/
+dotnet pack ./src/Cocona/Cocona.csproj -c Release -o ~/local-nuget-feed/
+dotnet pack ./src/Cocona.Lite/Cocona.Lite.csproj -c Release -o ~/local-nuget-feed/
+
+# Version is controlled in src/Directory.Build.props (VersionPrefix and VersionSuffix)
+# See docs/developer/publish-local-nuget.md for detailed instructions
+```
+
 ## Architecture Overview
 
 ### Project Structure
