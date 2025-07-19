@@ -356,5 +356,107 @@ namespace Cocona.Test.Command
                 WasAsync = true;
             }
         }
+
+        [Fact]
+        public void Static_Fallback_Command_Should_Be_Discovered()
+        {
+            // Arrange
+            var commandProvider = new CoconaCommandProvider(new Type[] { typeof(CommandTestStaticFallback) });
+            
+            // Act
+            var commands = commandProvider.GetCommandCollection();
+            
+            // Assert
+            Assert.NotNull(commands.Fallback);
+            Assert.True(commands.Fallback.Method.IsStatic);
+            Assert.Equal("StaticFallbackHandler", commands.Fallback.Method.Name);
+        }
+
+        [Fact]
+        public async Task Static_Fallback_Command_Should_Execute()
+        {
+            // Arrange
+            CommandTestStaticFallback.Reset();
+            var services = CreateDefaultServices<CommandTestStaticFallback>(new[] { "unknown-static", "arg1", "arg2" });
+            var serviceProvider = services.BuildServiceProvider();
+            var commandResolver = serviceProvider.GetRequiredService<ICoconaCommandResolver>();
+            var dispatcher = serviceProvider.GetRequiredService<ICoconaCommandDispatcher>();
+            var commands = serviceProvider.GetRequiredService<ICoconaCommandProvider>().GetCommandCollection();
+            
+            // Act
+            var result = commandResolver.ParseAndResolve(commands, new[] { "unknown-static", "arg1", "arg2" });
+            await dispatcher.DispatchAsync(result);
+            
+            // Assert
+            Assert.Equal("unknown-static", CommandTestStaticFallback.LastFallbackCommand);
+            Assert.Equal(new[] { "arg1", "arg2" }, CommandTestStaticFallback.LastFallbackArgs);
+        }
+
+        [Fact]
+        public async Task Static_Async_Fallback_Command_Should_Work()
+        {
+            // Arrange
+            CommandTestStaticAsyncFallback.Reset();
+            var services = CreateDefaultServices<CommandTestStaticAsyncFallback>(new[] { "async-unknown", "test" });
+            var serviceProvider = services.BuildServiceProvider();
+            var commandResolver = serviceProvider.GetRequiredService<ICoconaCommandResolver>();
+            var dispatcher = serviceProvider.GetRequiredService<ICoconaCommandDispatcher>();
+            var commands = serviceProvider.GetRequiredService<ICoconaCommandProvider>().GetCommandCollection();
+            
+            // Act
+            var result = commandResolver.ParseAndResolve(commands, new[] { "async-unknown", "test" });
+            var exitCode = await dispatcher.DispatchAsync(result);
+            
+            // Assert
+            Assert.Equal(99, exitCode);
+            Assert.Equal("async-unknown", CommandTestStaticAsyncFallback.LastFallbackCommand);
+            Assert.True(CommandTestStaticAsyncFallback.WasAsync);
+        }
+
+        public class CommandTestStaticFallback
+        {
+            public static string LastFallbackCommand { get; private set; }
+            public static string[] LastFallbackArgs { get; private set; }
+
+            public static void Reset()
+            {
+                LastFallbackCommand = null;
+                LastFallbackArgs = null;
+            }
+
+            [Command]
+            public void KnownCommand()
+            {
+                // Regular command
+            }
+
+            [FallbackCommand]
+            public static void StaticFallbackHandler([Argument] string command, [Argument] string[] args)
+            {
+                LastFallbackCommand = command;
+                LastFallbackArgs = args ?? Array.Empty<string>();
+            }
+        }
+
+        public class CommandTestStaticAsyncFallback
+        {
+            public static string LastFallbackCommand { get; private set; }
+            public static bool WasAsync { get; private set; }
+
+            public static void Reset()
+            {
+                LastFallbackCommand = null;
+                WasAsync = false;
+            }
+
+            [FallbackCommand]
+            public static async Task<int> StaticAsyncFallbackHandler([Argument] string command, [Argument] string[]? args)
+            {
+                await Task.Delay(10); // Simulate async work
+                LastFallbackCommand = command;
+                WasAsync = true;
+                return 99; // Custom exit code
+            }
+        }
     }
 }

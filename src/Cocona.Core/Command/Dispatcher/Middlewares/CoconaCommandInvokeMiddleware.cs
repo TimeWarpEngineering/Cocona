@@ -20,7 +20,9 @@ public class CoconaCommandInvokeMiddleware : CommandDispatcherMiddleware
 
         try
         {
-            var result = ctx.Command!.Method.Invoke(ctx.CommandTarget, invokeArgs);
+            // For static methods, pass null as the instance; for instance methods, use CommandTarget
+            var instance = ctx.Command!.Method.IsStatic ? null : ctx.CommandTarget;
+            var result = ctx.Command!.Method.Invoke(instance, invokeArgs);
             if (result is Task<int> taskOfInt)
             {
                 var exitCode = await taskOfInt.ConfigureAwait(false);

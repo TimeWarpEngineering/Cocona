@@ -64,9 +64,7 @@ public class CoconaCommandProvider : ICoconaCommandProvider
                 if (method.IsSpecialName || method.DeclaringType == typeof(object)) continue;
                 if (!_options.HasFlag(CommandProviderOptions.TreatPublicMethodAsCommands) && !method.IsPublic) continue;
 
-                // If the method is static, Command attribute is required.
-                if (method.IsStatic && method.GetCustomAttribute<CommandAttribute>() is null) continue;
-
+                // Static methods are now treated the same as instance methods
                 var implicitCommand = (_options.HasFlag(CommandProviderOptions.TreatPublicMethodAsCommands) && method.IsPublic);
                 commands.Add(new TypeMethodCommandData(method, null, implicitCommand, typeCommandMetadata.Concat(method.GetCustomAttributes(inherit: true)).ToArray()));
             }
