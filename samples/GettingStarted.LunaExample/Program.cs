@@ -11,6 +11,34 @@ var app = CoconaApp.Create();
 app.AddCommand("status", () => Console.WriteLine("Luna status: OK"));
 app.AddCommand("version", () => Console.WriteLine("Luna version: 1.0.0"));
 
+// Add root fallback to show how help override works at root level
+app.AddFallbackCommand(([Argument] string command, [Argument] string[]? args) =>
+{
+    if (command == "help")
+    {
+        Console.WriteLine("🌙 Luna CLI - GHQ Enhanced");
+        Console.WriteLine();
+        Console.WriteLine("Luna is a wrapper around GHQ that adds enhanced features.");
+        Console.WriteLine();
+        Console.WriteLine("Commands:");
+        Console.WriteLine("  status              Show Luna status");
+        Console.WriteLine("  version             Show Luna version");
+        Console.WriteLine("  repo <command>      Repository management (enhanced)");
+        Console.WriteLine("  config <command>    Configuration management");
+        Console.WriteLine();
+        Console.WriteLine("Examples:");
+        Console.WriteLine("  luna repo clone https://github.com/user/repo    # Enhanced clone");
+        Console.WriteLine("  luna repo list                                   # List repos (via GHQ)");
+        Console.WriteLine();
+        Console.WriteLine("Use 'luna <command> --help' for more information on a command.");
+        return 0;
+    }
+    
+    Console.WriteLine($"Unknown command: {command}");
+    Console.WriteLine("Try 'luna --help' for usage information.");
+    return 1;
+}, overrideBuiltInHelp: true);
+
 // Add the repo sub-command group
 app.AddSubCommand("repo", x =>
 {
@@ -30,8 +58,28 @@ app.AddSubCommand("repo", x =>
     .WithDescription("Enhanced clone with Luna features");
     
     // Fallback for all other repo commands - pass through to GHQ
+    // Enable help override to provide unified help experience
     x.AddFallbackCommand(([Argument] string command, [Argument] string[]? args) =>
     {
+        // Handle help requests with unified information
+        if (command == "help")
+        {
+            Console.WriteLine("🌙 Luna Repo Commands (Enhanced)");
+            Console.WriteLine();
+            Console.WriteLine("Luna-enhanced commands:");
+            Console.WriteLine("  clone <repository>    Enhanced clone with pre-commit hooks and dependencies");
+            Console.WriteLine();
+            Console.WriteLine("GHQ passthrough commands:");
+            Console.WriteLine("  list                  List local repositories");
+            Console.WriteLine("  root                  Show repositories root");
+            Console.WriteLine("  create <repo>         Create a new repository");
+            Console.WriteLine("  get <repository>      Clone repository (use 'luna repo clone' for enhanced version)");
+            Console.WriteLine();
+            Console.WriteLine("All other GHQ commands are passed through directly.");
+            Console.WriteLine("For full GHQ help, run: ghq --help");
+            return 0;
+        }
+        
         Console.WriteLine($"🔄 Passing through to GHQ: repo {command}");
         
         // Build the full GHQ command
@@ -42,7 +90,7 @@ app.AddSubCommand("repo", x =>
         }
         
         return ExecuteGhq(ghqArgs);
-    });
+    }, overrideBuiltInHelp: true);  // Enable help override
 });
 
 // Add other sub-command groups that might be enhanced later

@@ -22,6 +22,45 @@ public class CoconaCommandResolver : ICoconaCommandResolver
         var subCommandStack = new List<CommandDescriptor>();
 
         Retry:
+        
+        // Check if fallback command wants to override help before any command resolution
+        // Only intercept if help is requested without a specific command or for a non-existent command
+        if (commandCollection.Fallback != null && args.Any(a => a == "--help" || a == "-h"))
+        {
+            var fallbackAttrs = commandCollection.Fallback.Metadata.OfType<FallbackCommandAttribute>().FirstOrDefault();
+            if (fallbackAttrs?.OverrideBuiltInHelp == true)
+            {
+                // Check if this is root-level help (no command specified) or help for unknown command
+                bool isRootHelp = args.Count == 1 && (args[0] == "--help" || args[0] == "-h");
+                bool hasCommandBeforeHelp = false;
+                
+                if (!isRootHelp && args.Count > 1)
+                {
+                    // Check if the first argument is a valid command
+                    var firstArg = args[0];
+                    if (!_commandMatcher.TryGetCommand(firstArg, commandCollection, out _))
+                    {
+                        // Unknown command with help - intercept it
+                        hasCommandBeforeHelp = true;
+                    }
+                }
+                
+                if (isRootHelp || hasCommandBeforeHelp)
+                {
+                    // Route directly to fallback command with "help" as the command
+                    var helpArgs = new List<string> { "help" };
+                    helpArgs.AddRange(args.Where(a => a != "--help" && a != "-h"));
+                    
+                    var fallbackParsedCommandLine = _commandLineParser.ParseCommand(
+                        helpArgs, 
+                        Array.Empty<ICommandOptionDescriptor>(), 
+                        commandCollection.Fallback.Arguments);
+                        
+                    return new CommandResolverResult(true, commandCollection, fallbackParsedCommandLine, commandCollection.Fallback, subCommandStack);
+                }
+            }
+        }
+        
         var matchedCommand = default(CommandDescriptor);
         if (commandCollection.All.Count == 1 && (commandCollection.All[0].Flags.HasFlag(CommandFlags.Primary) && !commandCollection.All[0].Flags.HasFlag(CommandFlags.SubCommandsEntryPoint)))
         {

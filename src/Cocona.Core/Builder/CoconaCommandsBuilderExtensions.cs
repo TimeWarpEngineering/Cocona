@@ -171,8 +171,9 @@ public static class CoconaCommandsBuilderExtensions
     /// <param name="builder"></param>
     /// <param name="commandBody">The delegate to execute for unmatched commands. 
     /// Should accept a string command name and optional string[] args parameters.</param>
+    /// <param name="overrideBuiltInHelp">When true, this fallback command will intercept help options (--help, -h) before the built-in help handler.</param>
     /// <returns></returns>
-    public static CommandConventionBuilder AddFallbackCommand(this ICoconaCommandsBuilder builder, Delegate commandBody)
+    public static CommandConventionBuilder AddFallbackCommand(this ICoconaCommandsBuilder builder, Delegate commandBody, bool overrideBuiltInHelp = false)
     {
         ThrowHelper.ThrowIfNull(commandBody);
 
@@ -180,10 +181,12 @@ public static class CoconaCommandsBuilderExtensions
         var commandSource = new DelegateCommandDataSource(commandBody, conventions, builder.GetFilters().ToArray());
         builder.Add(commandSource);
         
+        var fallbackAttribute = new FallbackCommandAttribute { OverrideBuiltInHelp = overrideBuiltInHelp };
+        
         return new CommandConventionBuilder(conventions)
             .FromBuilder()
             .WithName("__fallback__")  // Internal name, won't be shown in help
-            .WithMetadata(new FallbackCommandAttribute())
+            .WithMetadata(fallbackAttribute)
             .WithMetadata(new HiddenAttribute());  // Hide from help by default
     }
 }

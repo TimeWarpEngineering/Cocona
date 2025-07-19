@@ -17,4 +17,10 @@ namespace Cocona;
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public class FallbackCommandAttribute : Attribute
 {
+    /// <summary>
+    /// Gets or sets whether this fallback command should override built-in help options (--help, -h).
+    /// When true, the fallback command will intercept help requests before the built-in help handler.
+    /// Default is false for backward compatibility.
+    /// </summary>
+    public bool OverrideBuiltInHelp { get; set; } = false;
 }
