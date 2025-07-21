@@ -85,43 +85,128 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         {
             var extractedValues = new Dictionary<string, string>();
             
-            // Match positional template first
-            var positionalTemplate = endpoint.ParsedRoute.PositionalTemplate;
-            
-            // Must have at least as many args as positional segments
-            if (args.Count < positionalTemplate.Length)
+            // Step 1: Match positional segments
+            if (!MatchPositionalSegments(endpoint, args, extractedValues, out int consumedArgs))
             {
                 continue;
             }
             
-            bool matches = true;
-            for (int i = 0; i < positionalTemplate.Length; i++)
+            // Step 2: Check required options (TODO)
+            var remainingArgs = args.Skip(consumedArgs).ToList();
+            if (!CheckRequiredOptions(endpoint, remainingArgs))
             {
-                var segment = positionalTemplate[i];
-                var arg = args[i];
-                
-                if (!segment.TryMatch(arg, out var extractedValue))
-                {
-                    matches = false;
-                    break;
-                }
-                
-                // If a value was extracted, store it
-                if (extractedValue != null && segment is ParameterSegment paramSegment)
-                {
-                    extractedValues[paramSegment.Name] = extractedValue;
-                }
+                continue;
             }
             
-            if (matches)
-            {
-                _console.Error.WriteLine($"[MATCHED] Route: {endpoint.RoutePattern}");
-                return (endpoint, extractedValues);
-            }
+            // We have a match!
+            _console.Error.WriteLine($"[MATCHED] Route: {endpoint.RoutePattern}");
+            return (endpoint, extractedValues);
         }
         
         _console.Error.WriteLine("[NO MATCH] No routes matched");
         return null;
+    }
+    
+    private bool MatchPositionalSegments(RouteEndpoint endpoint, IReadOnlyList<string> args, 
+        Dictionary<string, string> extractedValues, out int consumedArgs)
+    {
+        consumedArgs = 0;
+        var positionalTemplate = endpoint.ParsedRoute.PositionalTemplate;
+        
+        // Must have at least as many args as positional segments
+        if (args.Count < positionalTemplate.Length)
+        {
+            return false;
+        }
+        
+        // Try to match each segment
+        for (int i = 0; i < positionalTemplate.Length; i++)
+        {
+            var segment = positionalTemplate[i];
+            var arg = args[i];
+            
+            if (!segment.TryMatch(arg, out var extractedValue))
+            {
+                return false;
+            }
+            
+            // If a value was extracted, store it
+            if (extractedValue != null && segment is ParameterSegment paramSegment)
+            {
+                extractedValues[paramSegment.Name] = extractedValue;
+            }
+        }
+        
+        consumedArgs = positionalTemplate.Length;
+        return true;
+    }
+    
+    private bool CheckRequiredOptions(RouteEndpoint endpoint, IReadOnlyList<string> remainingArgs)
+    {
+        var requiredOptions = endpoint.ParsedRoute.RequiredOptions;
+        
+        // If no required options, we're good
+        if (requiredOptions.Length == 0)
+        {
+            return true;
+        }
+        
+        // Parse remaining args to identify options
+        var presentOptions = new HashSet<string>();
+        
+        for (int i = 0; i < remainingArgs.Count; i++)
+        {
+            var arg = remainingArgs[i];
+            
+            if (arg.StartsWith("--"))
+            {
+                // Long option
+                presentOptions.Add(arg);
+                
+                // Check if next arg is a value for this option
+                if (i + 1 < remainingArgs.Count && !remainingArgs[i + 1].StartsWith("-"))
+                {
+                    // Skip the value
+                    i++;
+                }
+            }
+            else if (arg.StartsWith("-") && arg.Length > 1)
+            {
+                // Short option(s)
+                if (arg.Length == 2)
+                {
+                    // Single short option like -m
+                    presentOptions.Add(arg);
+                    
+                    // Check if next arg is a value
+                    if (i + 1 < remainingArgs.Count && !remainingArgs[i + 1].StartsWith("-"))
+                    {
+                        i++;
+                    }
+                }
+                else
+                {
+                    // Multiple short options like -abc
+                    for (int j = 1; j < arg.Length; j++)
+                    {
+                        presentOptions.Add($"-{arg[j]}");
+                    }
+                }
+            }
+        }
+        
+        // Check if all required options are present
+        // TODO: Handle option aliases (e.g., -h and --help)
+        foreach (var requiredOption in requiredOptions)
+        {
+            if (!presentOptions.Contains(requiredOption))
+            {
+                _console.Error.WriteLine($"[NO MATCH] Missing required option: {requiredOption}");
+                return false;
+            }
+        }
+        
+        return true;
     }
     
     private CommandDescriptor ConvertToCommandDescriptor(RouteEndpoint endpoint, Dictionary<string, string> extractedValues)
