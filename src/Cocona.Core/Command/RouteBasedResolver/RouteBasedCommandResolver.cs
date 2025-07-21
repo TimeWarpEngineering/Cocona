@@ -130,7 +130,11 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
             // For catch-all segment (must be last), consume all remaining
             if (segment is ParameterSegment param && param.IsCatchAll)
             {
-                ConsumeCatchAllArgs(param, args, i, extractedValues, out consumedArgs);
+                consumedArgs = args.Count;
+                if (i < args.Count)
+                {
+                    extractedValues[param.Name] = string.Join(" ", args.Skip(i));
+                }
                 return true;
             }
             
@@ -241,23 +245,5 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
             flags: CommandFlags.None,
             subCommands: null
         );
-    }
-    
-    private void ConsumeCatchAllArgs
-    (
-      ParameterSegment catchAllParam,
-      IReadOnlyList<string> args,
-      int startIndex,
-      Dictionary<string, string> extractedValues,
-      out int consumedArgs
-    )
-    {
-        consumedArgs = args.Count;
-        
-        if (startIndex < args.Count)
-        {
-            var remaining = args.Skip(startIndex);
-            extractedValues[catchAllParam.Name] = string.Join(" ", remaining);
-        }
     }
 }
