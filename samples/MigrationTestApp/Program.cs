@@ -1,12 +1,18 @@
 using Cocona;
 using Cocona.Command;
 using Cocona.Command.RouteBasedResolver;
+using Cocona.CommandLine;
+using Cocona.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 // This app demonstrates traditional Cocona commands that should continue
 // working when we introduce the composite resolver
 
 var builder = CoconaApp.CreateBuilder(args);
+
+// Register endpoint collection and builder
+builder.Services.AddSingleton<EndpointCollection>();
+builder.Services.AddSingleton<IEndpointCollectionBuilder, EndpointCollectionBuilder>();
 
 // Register the composite resolver that tries route-based first, then falls back to traditional
 builder.Services.AddTransient<RouteBasedCommandResolver>();
@@ -53,6 +59,18 @@ app.AddSubCommand("database", x =>
     x.AddCommand("reset", () => Console.WriteLine("Resetting database..."));
 })
 .WithDescription("Database management commands");
+
+// Test 6: Route-based commands (NEW!)
+Console.WriteLine("Adding route-based commands...");
+app.AddRoute("git status", () => Console.WriteLine("[ROUTE] Executed: git status"));
+app.AddRoute("git commit --amend", () => Console.WriteLine("[ROUTE] Executed: git commit --amend"));
+app.AddRoute("git log --oneline", () => Console.WriteLine("[ROUTE] Executed: git log --oneline"));
+
+// Test 7: Route with parameters
+app.AddRoute("git branch {name}", (string name) => Console.WriteLine($"[ROUTE] Creating branch: {name}"));
+
+// Test 8: Route with catch-all
+app.AddRoute("docker {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Docker passthrough: {string.Join(" ", args)}"));
 
 app.Run();
 
