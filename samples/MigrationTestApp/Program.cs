@@ -66,6 +66,7 @@ app.AddRoute("git status", () => Console.WriteLine("[ROUTE] Executed: git status
 app.AddRoute("git commit --amend", () => Console.WriteLine("[ROUTE] Executed: git commit --amend"));
 app.AddRoute("git log --oneline", () => Console.WriteLine("[ROUTE] Executed: git log --oneline"));
 app.AddRoute("git commit --message {msg}", (string msg) => Console.WriteLine($"[ROUTE] Commit with message: {msg}"));
+app.AddRoute("git commit --message {msg} --amend", (string msg) => Console.WriteLine($"[ROUTE] Amend commit with message: {msg}"));
 
 // Test 7: Route with parameters
 app.AddRoute("git branch {name}", (string name) => Console.WriteLine($"[ROUTE] Creating branch: {name}"));
