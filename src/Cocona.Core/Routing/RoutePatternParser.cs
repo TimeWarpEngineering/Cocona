@@ -22,6 +22,7 @@ public static class RoutePatternParser
         var parts = routePattern.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var segments = new List<RouteSegment>();
         var requiredOptions = new List<string>();
+        var optionSegments = new List<OptionSegment>();
         var parameters = new Dictionary<string, RouteParameter>();
         var hasCatchAll = false;
         string? catchAllParameterName = null;
@@ -38,8 +39,12 @@ public static class RoutePatternParser
                 specificity += 10; // Options increase specificity
                 
                 // Check if next part is a parameter for this option
+                bool expectsValue = false;
+                string? valueParameterName = null;
+                
                 if (i + 1 < parts.Length && parts[i + 1].StartsWith("{"))
                 {
+                    expectsValue = true;
                     i++; // Move to parameter
                     var paramMatch = ParameterRegex.Match(parts[i]);
                     if (paramMatch.Success)
@@ -48,6 +53,7 @@ public static class RoutePatternParser
                         var isCatchAll = paramMatch.Groups[1].Value == "*";
                         var typeConstraint = paramMatch.Groups[4].Value;
                         
+                        valueParameterName = paramName;
                         parameters[paramName] = new RouteParameter
                         {
                             Name = paramName,
@@ -66,6 +72,9 @@ public static class RoutePatternParser
                         }
                     }
                 }
+                
+                // Add option segment
+                optionSegments.Add(new OptionSegment(part, expectsValue, valueParameterName));
             }
             else if (part.StartsWith("{"))
             {
@@ -114,6 +123,7 @@ public static class RoutePatternParser
         {
             PositionalTemplate = segments.ToArray(),
             RequiredOptions = requiredOptions.ToArray(),
+            OptionSegments = optionSegments.ToArray(),
             Parameters = parameters,
             HasCatchAll = hasCatchAll,
             CatchAllParameterName = catchAllParameterName,

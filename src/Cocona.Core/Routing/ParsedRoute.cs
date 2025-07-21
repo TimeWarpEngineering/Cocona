@@ -18,6 +18,11 @@ public class ParsedRoute
     public string[] RequiredOptions { get; set; } = Array.Empty<string>();
     
     /// <summary>
+    /// Gets or sets the option segments that must be matched.
+    /// </summary>
+    public OptionSegment[] OptionSegments { get; set; } = Array.Empty<OptionSegment>();
+    
+    /// <summary>
     /// Gets or sets the route parameters extracted from the pattern (e.g., {name}, {id:int}).
     /// Key is the parameter name, value contains parameter metadata.
     /// </summary>

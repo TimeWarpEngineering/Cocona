@@ -143,65 +143,45 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
     
     private bool CheckRequiredOptions(RouteEndpoint endpoint, IReadOnlyList<string> remainingArgs)
     {
-        var requiredOptions = endpoint.ParsedRoute.RequiredOptions;
+        var optionSegments = endpoint.ParsedRoute.OptionSegments;
         
         // If no required options, we're good
-        if (requiredOptions.Length == 0)
+        if (optionSegments.Length == 0)
         {
             return true;
         }
         
-        // Parse remaining args to identify options
-        var presentOptions = new HashSet<string>();
-        
-        for (int i = 0; i < remainingArgs.Count; i++)
+        // Check each required option segment
+        foreach (var optionSegment in optionSegments)
         {
-            var arg = remainingArgs[i];
+            bool found = false;
             
-            if (arg.StartsWith("--"))
+            // Look through remaining args for this option
+            for (int i = 0; i < remainingArgs.Count; i++)
             {
-                // Long option
-                presentOptions.Add(arg);
+                var arg = remainingArgs[i];
                 
-                // Check if next arg is a value for this option
-                if (i + 1 < remainingArgs.Count && !remainingArgs[i + 1].StartsWith("-"))
+                if (optionSegment.TryMatch(arg, out _))
                 {
-                    // Skip the value
-                    i++;
-                }
-            }
-            else if (arg.StartsWith("-") && arg.Length > 1)
-            {
-                // Short option(s)
-                if (arg.Length == 2)
-                {
-                    // Single short option like -m
-                    presentOptions.Add(arg);
+                    found = true;
                     
-                    // Check if next arg is a value
-                    if (i + 1 < remainingArgs.Count && !remainingArgs[i + 1].StartsWith("-"))
+                    // If this option expects a value, verify one exists
+                    if (optionSegment.ExpectsValue)
                     {
-                        i++;
+                        if (i + 1 >= remainingArgs.Count || remainingArgs[i + 1].StartsWith("-"))
+                        {
+                            _console.Error.WriteLine($"[NO MATCH] Option {optionSegment.Name} requires a value");
+                            return false;
+                        }
                     }
-                }
-                else
-                {
-                    // Multiple short options like -abc
-                    for (int j = 1; j < arg.Length; j++)
-                    {
-                        presentOptions.Add($"-{arg[j]}");
-                    }
+                    
+                    break;
                 }
             }
-        }
-        
-        // Check if all required options are present
-        // TODO: Handle option aliases (e.g., -h and --help)
-        foreach (var requiredOption in requiredOptions)
-        {
-            if (!presentOptions.Contains(requiredOption))
+            
+            if (!found)
             {
-                _console.Error.WriteLine($"[NO MATCH] Missing required option: {requiredOption}");
+                _console.Error.WriteLine($"[NO MATCH] Missing required option: {optionSegment.Name}");
                 return false;
             }
         }
