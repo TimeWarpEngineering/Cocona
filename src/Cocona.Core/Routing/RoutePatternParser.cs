@@ -34,8 +34,22 @@ public static class RoutePatternParser
             
             if (part.StartsWith("--") || part.StartsWith("-"))
             {
-                // This is an option
-                requiredOptions.Add(part);
+                // This is an option - check for alias syntax (--long|-s)
+                string optionName;
+                string? shortAlias = null;
+                
+                if (part.Contains('|'))
+                {
+                    var optionParts = part.Split('|');
+                    optionName = optionParts[0];
+                    shortAlias = optionParts.Length > 1 ? optionParts[1] : null;
+                }
+                else
+                {
+                    optionName = part;
+                }
+                
+                requiredOptions.Add(optionName);
                 specificity += 10; // Options increase specificity
                 
                 // Check if next part is a parameter for this option
@@ -57,7 +71,7 @@ public static class RoutePatternParser
                         parameters[paramName] = new RouteParameter
                         {
                             Name = paramName,
-                            AssociatedOption = part,
+                            AssociatedOption = optionName,
                             TypeConstraint = string.IsNullOrEmpty(typeConstraint) ? null : typeConstraint
                         };
                         
@@ -73,8 +87,8 @@ public static class RoutePatternParser
                     }
                 }
                 
-                // Add option segment
-                optionSegments.Add(new OptionSegment(part, expectsValue, valueParameterName));
+                // Add option segment with alias
+                optionSegments.Add(new OptionSegment(optionName, expectsValue, valueParameterName, shortAlias));
             }
             else if (part.StartsWith("{"))
             {

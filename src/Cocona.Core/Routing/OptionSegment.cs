@@ -20,37 +20,38 @@ public class OptionSegment : RouteSegment
     /// </summary>
     public string? ValueParameterName { get; }
     
-    public OptionSegment(string name, bool expectsValue = false, string? valueParameterName = null)
+    /// <summary>
+    /// Gets the short form alias for this option (e.g., "-m" for "--message").
+    /// </summary>
+    public string? ShortAlias { get; }
+    
+    public OptionSegment(string name, bool expectsValue = false, string? valueParameterName = null, string? shortAlias = null)
     {
         Name = name ?? throw new ArgumentNullException(nameof(name));
         ExpectsValue = expectsValue;
         ValueParameterName = valueParameterName;
+        ShortAlias = shortAlias;
     }
     
     public override bool TryMatch(string arg, out string? extractedValue)
     {
         extractedValue = null;
         
-        // Direct match for long options
-        if (Name.StartsWith("--"))
-        {
-            return arg == Name;
-        }
+        // Direct match for the option name
+        if (arg == Name)
+            return true;
         
-        // For short options, check both direct match and grouped options
-        if (Name.StartsWith("-") && Name.Length == 2)
+        // Check if arg matches the short alias
+        if (ShortAlias != null && arg == ShortAlias)
+            return true;
+        
+        // For short options, check grouped options (e.g., -abc contains -a)
+        if (ShortAlias != null && ShortAlias.StartsWith("-") && ShortAlias.Length == 2)
         {
-            // Direct match: -m
-            if (arg == Name)
-            {
-                return true;
-            }
-            
-            // Grouped match: -abc contains -a
             if (arg.StartsWith("-") && arg.Length > 2 && !arg.StartsWith("--"))
             {
-                var shortOption = Name[1];
-                return arg.Contains(shortOption);
+                var shortChar = ShortAlias[1];
+                return arg.Contains(shortChar);
             }
         }
         
