@@ -43,6 +43,13 @@ public class ParsedRoute
     /// Higher values indicate more specific routes that should be tried first.
     /// </summary>
     public int Specificity { get; set; }
+    
+    /// <summary>
+    /// Gets the minimum number of positional arguments required to match this route.
+    /// For routes with catch-all, this is the number of segments minus one.
+    /// For routes without catch-all, this is the exact number of segments.
+    /// </summary>
+    public int MinimumRequiredArgs => HasCatchAll ? PositionalTemplate.Length - 1 : PositionalTemplate.Length;
 }
 
 /// <summary>

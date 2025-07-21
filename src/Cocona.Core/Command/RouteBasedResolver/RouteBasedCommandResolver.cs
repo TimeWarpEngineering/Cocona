@@ -113,14 +113,31 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         consumedArgs = 0;
         var positionalTemplate = endpoint.ParsedRoute.PositionalTemplate;
         
-        // Must have at least as many args as positional segments
-        if (args.Count < positionalTemplate.Length)
+        // Check if this route has a catch-all
+        var hasCatchAll = endpoint.ParsedRoute.HasCatchAll;
+        
+        // Check minimum required args
+        if (args.Count < endpoint.ParsedRoute.MinimumRequiredArgs)
         {
             return false;
         }
         
-        // Try to match each segment
-        for (int i = 0; i < positionalTemplate.Length; i++)
+        // For non-catch-all routes, we need exact number of positional args
+        if (!hasCatchAll && args.Count > positionalTemplate.Length)
+        {
+            // Check if extra args are options (start with -)
+            for (int i = positionalTemplate.Length; i < args.Count; i++)
+            {
+                if (!args[i].StartsWith("-"))
+                {
+                    return false; // Extra positional arg, no match
+                }
+            }
+        }
+        
+        // Match non-catch-all segments
+        var segmentsToMatch = hasCatchAll ? positionalTemplate.Length - 1 : positionalTemplate.Length;
+        for (int i = 0; i < segmentsToMatch; i++)
         {
             var segment = positionalTemplate[i];
             var arg = args[i];
@@ -137,7 +154,32 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
             }
         }
         
-        consumedArgs = positionalTemplate.Length;
+        // Handle catch-all segment
+        if (hasCatchAll)
+        {
+            var catchAllSegment = (ParameterSegment)positionalTemplate[positionalTemplate.Length - 1];
+            var catchAllArgs = new List<string>();
+            
+            // Collect all remaining args (including options)
+            for (int i = segmentsToMatch; i < args.Count; i++)
+            {
+                catchAllArgs.Add(args[i]);
+            }
+            
+            // Store catch-all args as space-joined string
+            if (catchAllArgs.Count > 0)
+            {
+                extractedValues[catchAllSegment.Name] = string.Join(" ", catchAllArgs);
+            }
+            
+            consumedArgs = args.Count; // Catch-all consumes everything
+        }
+        else
+        {
+            // For non-catch-all, only consume positional args
+            consumedArgs = positionalTemplate.Length;
+        }
+        
         return true;
     }
     
