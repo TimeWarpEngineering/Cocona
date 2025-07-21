@@ -70,6 +70,12 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         var endpoints = _endpoints.Endpoints;
         
         _console.Error.WriteLine($"[MATCHING] Args: {string.Join(" ", args)} against {endpoints.Count} endpoints");
+        foreach (var ep in endpoints)
+        {
+            _console.Error.WriteLine($"  Route: {ep.RoutePattern}");
+            _console.Error.WriteLine($"    Positional: [{string.Join(", ", ep.ParsedRoute.PositionalTemplate.Select(s => s.ToDisplayString()))}]");
+            _console.Error.WriteLine($"    Options: [{string.Join(", ", ep.ParsedRoute.OptionSegments.Select(s => s.ToDisplayString()))}]");
+        }
         
         // Optimization idea: We could build a trie or hash table of route prefixes
         // to quickly narrow down potential matches. For example:
@@ -83,17 +89,20 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         // Try each endpoint in order (they're already sorted by specificity)
         foreach (var endpoint in endpoints)
         {
+            _console.Error.WriteLine($"[TRYING] Route: {endpoint.RoutePattern}");
             var extractedValues = new Dictionary<string, string>();
             
             // Step 1: Match positional segments
             if (!MatchPositionalSegments(endpoint, args, extractedValues, out int consumedArgs))
             {
+                _console.Error.WriteLine($"  Failed at positional matching");
                 continue;
             }
+            _console.Error.WriteLine($"  Positional matched, consumed {consumedArgs} args");
             
-            // Step 2: Check required options (TODO)
+            // Step 2: Check required options and extract their values
             var remainingArgs = args.Skip(consumedArgs).ToList();
-            if (!CheckRequiredOptions(endpoint, remainingArgs))
+            if (!CheckRequiredOptions(endpoint, remainingArgs, extractedValues))
             {
                 continue;
             }
@@ -122,17 +131,25 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
             return false;
         }
         
-        // For non-catch-all routes, we need exact number of positional args
-        if (!hasCatchAll && args.Count > positionalTemplate.Length)
+        // Count how many positional args we have (non-option args)
+        var positionalArgCount = 0;
+        for (int i = 0; i < args.Count; i++)
         {
-            // Check if extra args are options (start with -)
-            for (int i = positionalTemplate.Length; i < args.Count; i++)
+            if (!args[i].StartsWith("-"))
             {
-                if (!args[i].StartsWith("-"))
-                {
-                    return false; // Extra positional arg, no match
-                }
+                positionalArgCount++;
             }
+            else
+            {
+                // Found an option, rest are options/values
+                break;
+            }
+        }
+        
+        // For non-catch-all routes, we need exact number of positional args
+        if (!hasCatchAll && positionalArgCount != positionalTemplate.Length)
+        {
+            return false;
         }
         
         // Match non-catch-all segments
@@ -183,7 +200,8 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         return true;
     }
     
-    private bool CheckRequiredOptions(RouteEndpoint endpoint, IReadOnlyList<string> remainingArgs)
+    private bool CheckRequiredOptions(RouteEndpoint endpoint, IReadOnlyList<string> remainingArgs,
+        Dictionary<string, string> extractedValues)
     {
         var optionSegments = endpoint.ParsedRoute.OptionSegments;
         
@@ -207,13 +225,19 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
                 {
                     found = true;
                     
-                    // If this option expects a value, verify one exists
+                    // If this option expects a value, verify one exists and extract it
                     if (optionSegment.ExpectsValue)
                     {
                         if (i + 1 >= remainingArgs.Count || remainingArgs[i + 1].StartsWith("-"))
                         {
                             _console.Error.WriteLine($"[NO MATCH] Option {optionSegment.Name} requires a value");
                             return false;
+                        }
+                        
+                        // Extract the option value
+                        if (optionSegment.ValueParameterName != null)
+                        {
+                            extractedValues[optionSegment.ValueParameterName] = remainingArgs[i + 1];
                         }
                     }
                     
