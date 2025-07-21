@@ -55,51 +55,97 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
     
     private (RouteEndpoint endpoint, Dictionary<string, string> extractedValues)? MatchRoute(IReadOnlyList<string> args)
     {
-        // TODO: Implement actual route matching logic
-        // For now, just return the first endpoint if we have any (match everything)
+        // Examples of args as they come in:
+        // 1. ["git", "status"] - Simple command
+        // 2. ["git", "commit", "--amend"] - Command with option
+        // 3. ["git", "commit", "-m", "Initial commit"] - Command with short option and value
+        // 4. ["git", "commit", "--message", "Initial commit"] - Command with long option and value
+        // 5. ["git", "branch", "feature-x"] - Command with positional argument
+        // 6. ["docker", "run", "-d", "-p", "8080:80", "nginx"] - Multiple options and positional
+        // 7. ["npm", "install", "express", "--save-dev"] - Positional followed by option
+        // 8. ["kubectl", "get", "pods", "--all-namespaces", "-o", "json"] - Mixed options
+        // 9. ["git", "log", "--oneline", "--graph", "--all"] - Multiple flag options
+        // 10. ["docker", "exec", "-it", "container-name", "bash"] - Options before positional args
+        
         var endpoints = _endpoints.Endpoints;
         
-        // Debug output using ICoconaConsoleProvider
-        _console.Error.WriteLine($"[DEBUG] Total endpoints: {endpoints.Count}");
-        _console.Error.WriteLine($"[DEBUG] Args: {string.Join(" ", args)}");
+        _console.Error.WriteLine($"[MATCHING] Args: {string.Join(" ", args)} against {endpoints.Count} endpoints");
         
-        // List all endpoints to see the order
-        for (int i = 0; i < endpoints.Count && i < 5; i++)
-        {
-            _console.Error.WriteLine($"[DEBUG] Endpoint[{i}]: {endpoints[i].RoutePattern} (specificity: {endpoints[i].ParsedRoute.Specificity})");
-        }
+        // Optimization idea: We could build a trie or hash table of route prefixes
+        // to quickly narrow down potential matches. For example:
+        // - Extract non-option segments: ["git", "branch", "feature-x"] 
+        // - Try hash lookups: "git branch feature-x", "git branch", "git"
+        // - This would quickly find candidates without checking every endpoint
         
-        if (endpoints.Count > 0)
+        // For now, we iterate all endpoints (already sorted by specificity)
+        // TODO: Consider building a route prefix index for better performance
+        
+        // Try each endpoint in order (they're already sorted by specificity)
+        foreach (var endpoint in endpoints)
         {
-            // For testing: find the "git status" endpoint specifically
-            var gitStatusEndpoint = endpoints.FirstOrDefault(e => e.RoutePattern == "git status");
-            if (gitStatusEndpoint != null)
+            var extractedValues = new Dictionary<string, string>();
+            
+            // Match positional template first
+            var positionalTemplate = endpoint.ParsedRoute.PositionalTemplate;
+            
+            // Must have at least as many args as positional segments
+            if (args.Count < positionalTemplate.Length)
             {
-                _console.Error.WriteLine($"[DEBUG] Found and returning git status endpoint!");
-                return (gitStatusEndpoint, new Dictionary<string, string>());
+                continue;
             }
             
-            // Otherwise return first endpoint
-            _console.Error.WriteLine($"[DEBUG] Returning first endpoint: {endpoints[0].RoutePattern}");
-            return (endpoints[0], new Dictionary<string, string>());
+            bool matches = true;
+            for (int i = 0; i < positionalTemplate.Length; i++)
+            {
+                var segment = positionalTemplate[i];
+                var arg = args[i];
+                
+                if (!segment.TryMatch(arg, out var extractedValue))
+                {
+                    matches = false;
+                    break;
+                }
+                
+                // If a value was extracted, store it
+                if (extractedValue != null && segment is ParameterSegment paramSegment)
+                {
+                    extractedValues[paramSegment.Name] = extractedValue;
+                }
+            }
+            
+            if (matches)
+            {
+                _console.Error.WriteLine($"[MATCHED] Route: {endpoint.RoutePattern}");
+                return (endpoint, extractedValues);
+            }
         }
         
+        _console.Error.WriteLine("[NO MATCH] No routes matched");
         return null;
     }
     
     private CommandDescriptor ConvertToCommandDescriptor(RouteEndpoint endpoint, Dictionary<string, string> extractedValues)
     {
-        // Simple conversion just to test the flow
-        var method = endpoint.Method;
-        var name = "route-command"; // Simple name for now
+        // For testing: Always return a CommandDescriptor that points to the original endpoint's handler
+        // but update the name to show what was matched
+        var matchInfo = $"Matched: {endpoint.RoutePattern}";
+        if (extractedValues.Count > 0)
+        {
+            matchInfo += $" [Values: {string.Join(", ", extractedValues.Select(kvp => $"{kvp.Key}={kvp.Value}"))}]";
+        }
         
+        // Log what we matched
+        _console.Error.WriteLine($"[ROUTE ECHO] {matchInfo}");
+        
+        // For now, return a simple descriptor with the original handler
+        // This won't work perfectly but will show us if matching is working
         return new CommandDescriptor(
-            methodInfo: method,
+            methodInfo: endpoint.Method,
             target: endpoint.Handler.Target,
-            name: name,
+            name: "route-echo",
             aliases: Array.Empty<string>(),
-            description: endpoint.Description ?? "",
-            metadata: endpoint.Metadata,
+            description: matchInfo,
+            metadata: Array.Empty<object>(),
             parameters: Array.Empty<ICommandParameterDescriptor>(),
             options: Array.Empty<CommandOptionDescriptor>(),
             arguments: Array.Empty<CommandArgumentDescriptor>(),

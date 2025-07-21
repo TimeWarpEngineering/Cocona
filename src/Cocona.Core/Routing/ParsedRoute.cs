@@ -7,9 +7,10 @@ namespace Cocona.Routing;
 public class ParsedRoute
 {
     /// <summary>
-    /// Gets or sets the command segments (e.g., ["git", "commit"] for "git commit --amend").
+    /// Gets or sets the positional template - the ordered segments (literals and parameters)
+    /// that must be matched before any options.
     /// </summary>
-    public required string[] Segments { get; set; }
+    public required RouteSegment[] PositionalTemplate { get; set; }
     
     /// <summary>
     /// Gets or sets the required options that must be present (e.g., ["--amend"]).

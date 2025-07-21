@@ -20,7 +20,7 @@ public static class RoutePatternParser
             throw new ArgumentException("Route pattern cannot be null or empty.", nameof(routePattern));
         
         var parts = routePattern.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var segments = new List<string>();
+        var segments = new List<RouteSegment>();
         var requiredOptions = new List<string>();
         var parameters = new Dictionary<string, RouteParameter>();
         var hasCatchAll = false;
@@ -90,10 +90,14 @@ public static class RoutePatternParser
                         catchAllParameterName = paramName;
                         // Catch-all reduces specificity
                         specificity -= 20;
+                        
+                        // Add catch-all as a parameter segment
+                        segments.Add(new ParameterSegment(paramName, isCatchAll: true, typeConstraint));
                     }
                     else
                     {
-                        segments.Add(part); // Keep parameter as segment for matching
+                        // Add regular parameter segment
+                        segments.Add(new ParameterSegment(paramName, isCatchAll: false, typeConstraint));
                         specificity += 2; // Positional parameters slightly increase specificity
                     }
                 }
@@ -101,14 +105,14 @@ public static class RoutePatternParser
             else
             {
                 // This is a literal segment
-                segments.Add(part);
+                segments.Add(new LiteralSegment(part));
                 specificity += 15; // Literal segments greatly increase specificity
             }
         }
         
         return new ParsedRoute
         {
-            Segments = segments.ToArray(),
+            PositionalTemplate = segments.ToArray(),
             RequiredOptions = requiredOptions.ToArray(),
             Parameters = parameters,
             HasCatchAll = hasCatchAll,

@@ -74,6 +74,27 @@ app.AddRoute("docker {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Do
 
 app.Run();
 
+// Echo handler for testing route matching
+public static class RouteEchoHandler
+{
+    public static void Echo(string routePattern, Dictionary<string, string> extractedValues)
+    {
+        Console.WriteLine($"[ROUTE MATCHED] Pattern: {routePattern}");
+        if (extractedValues.Count > 0)
+        {
+            Console.WriteLine("[EXTRACTED VALUES]:");
+            foreach (var kvp in extractedValues)
+            {
+                Console.WriteLine($"  {kvp.Key} = {kvp.Value}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("[NO VALUES EXTRACTED]");
+        }
+    }
+}
+
 public class FileCommands
 {
     [Command("list")]
