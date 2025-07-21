@@ -120,81 +120,47 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         Dictionary<string, string> extractedValues, out int consumedArgs)
     {
         consumedArgs = 0;
-        var positionalTemplate = endpoint.ParsedRoute.PositionalTemplate;
+        var template = endpoint.ParsedRoute.PositionalTemplate;
         
-        // Check if this route has a catch-all
-        var hasCatchAll = endpoint.ParsedRoute.HasCatchAll;
-        
-        // Check minimum required args
-        if (args.Count < endpoint.ParsedRoute.MinimumRequiredArgs)
+        // Match each segment in the template
+        for (int i = 0; i < template.Length; i++)
         {
-            return false;
-        }
-        
-        // Count how many positional args we have (non-option args)
-        var positionalArgCount = 0;
-        for (int i = 0; i < args.Count; i++)
-        {
-            if (!args[i].StartsWith("-"))
-            {
-                positionalArgCount++;
-            }
-            else
-            {
-                // Found an option, rest are options/values
-                break;
-            }
-        }
-        
-        // For non-catch-all routes, we need exact number of positional args
-        if (!hasCatchAll && positionalArgCount != positionalTemplate.Length)
-        {
-            return false;
-        }
-        
-        // Match non-catch-all segments
-        var segmentsToMatch = hasCatchAll ? positionalTemplate.Length - 1 : positionalTemplate.Length;
-        for (int i = 0; i < segmentsToMatch; i++)
-        {
-            var segment = positionalTemplate[i];
-            var arg = args[i];
+            var segment = template[i];
             
-            if (!segment.TryMatch(arg, out var extractedValue))
+            // For catch-all segment (must be last), consume all remaining
+            if (segment is ParameterSegment param && param.IsCatchAll)
+            {
+                var remaining = new List<string>();
+                for (int j = i; j < args.Count; j++)
+                {
+                    remaining.Add(args[j]);
+                }
+                
+                if (remaining.Count > 0)
+                {
+                    extractedValues[param.Name] = string.Join(" ", remaining);
+                }
+                consumedArgs = args.Count;
+                return true;
+            }
+            
+            // Regular segment matching
+            if (i >= args.Count || args[i].StartsWith("-"))
+            {
+                return false; // Not enough args or hit an option
+            }
+            
+            if (!segment.TryMatch(args[i], out var value))
             {
                 return false;
             }
             
-            // If a value was extracted, store it
-            if (extractedValue != null && segment is ParameterSegment paramSegment)
+            if (value != null && segment is ParameterSegment ps)
             {
-                extractedValues[paramSegment.Name] = extractedValue;
-            }
-        }
-        
-        // Handle catch-all segment
-        if (hasCatchAll)
-        {
-            var catchAllSegment = (ParameterSegment)positionalTemplate[positionalTemplate.Length - 1];
-            var catchAllArgs = new List<string>();
-            
-            // Collect all remaining args (including options)
-            for (int i = segmentsToMatch; i < args.Count; i++)
-            {
-                catchAllArgs.Add(args[i]);
+                extractedValues[ps.Name] = value;
             }
             
-            // Store catch-all args as space-joined string
-            if (catchAllArgs.Count > 0)
-            {
-                extractedValues[catchAllSegment.Name] = string.Join(" ", catchAllArgs);
-            }
-            
-            consumedArgs = args.Count; // Catch-all consumes everything
-        }
-        else
-        {
-            // For non-catch-all, only consume positional args
-            consumedArgs = positionalTemplate.Length;
+            consumedArgs++;
         }
         
         return true;
