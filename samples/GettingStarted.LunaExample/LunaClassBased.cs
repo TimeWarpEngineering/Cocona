@@ -54,8 +54,7 @@ public class LunaWithSubCommands
 
 public class RepoCommands
 {
-    [Command("clone")]
-    [CommandDescription("Enhanced clone with Luna features")]
+    [Command("clone", Description = "Enhanced clone with Luna features")]
     public int Clone([Argument] string repository)
     {
         Console.WriteLine($"🌙 Luna Enhanced Clone: {repository}");
