@@ -28,29 +28,34 @@
    - This is intentional for testing route matching independently from command execution
    - The `ConvertToCommandDescriptor` method (line 241) is where real command building would happen
 
+### Recently Completed Features
+
+1. **Option Order Independence** ✅
+   - `--amend -m "test"` now matches same as `-m "test" --amend`
+   - Options are checked independently of order after positional matching
+
+2. **Option Aliases** ✅
+   - Explicit alias syntax: `--message|-m` in route patterns
+   - Short form matching including grouped options (e.g., `-abc` contains `-a`)
+   - Avoided automatic inference to prevent collisions
+
+3. **Multi-Level Pass-through** ✅
+   - Specificity scoring ensures proper precedence:
+     ```
+     docker run --enhance-logs {image}  # Specific (score: 5)
+     docker run {*passthrough}           # General (score: 10)
+     docker {*passthrough}               # Fallback (score: -5)
+     ```
+   - Works correctly for enhancement scenarios
+
 ### What's NOT Working Yet
 
-1. **Option Normalization** (TODO #4)
-   - Order independence: `--amend -m "test"` should match same as `-m "test" --amend`
-   - Currently options must be in the exact order specified in the route pattern
-
-2. **Option Aliases** (part of TODO #4)
-   - Short/long option equivalence (e.g., `-m` and `--message`)
-   - Not implemented yet
-
-3. **Actual Command Execution**
-   - We're only doing route matching, not building proper `CommandDescriptor` objects
+1. **Actual Command Execution**
+   - We're only doing route matching with echo handlers
    - The matched handler can't actually be invoked properly yet
+   - This is intentional for testing route matching independently
 
-4. **Pass-through at Multiple Levels** (TODO #5)
-   - Need to support patterns like:
-     ```
-     docker run --enhance-logs {image}
-     docker run {*passthrough}
-     docker {*passthrough}
-     ```
-
-5. **Help System Integration**
+2. **Help System Integration**
    - Route-based commands don't appear in help
    - No way to list all available routes
 
@@ -110,22 +115,28 @@ docker run nginx              # ✅ Matches "docker {*args}", extracts args="run
 docker run -d -p 8080:80 nginx # ✅ Matches "docker {*args}", extracts args="run -d -p 8080:80 nginx"
 ```
 
-Not working yet:
+Also working:
 ```bash
 # Option order independence
-git commit -m "test" --amend  # ❌ No route matches (would need to match "git commit --amend")
+git commit -m "test" --amend  # ✅ Matches "git commit --message {msg} --amend"
+git commit --amend -m "test"  # ✅ Same route matches
 
 # Option aliases
-git commit -m "test"          # ❌ No route for short form (only have --message)
+git commit -m "test" --no-edit # ✅ Matches "git commit --message|-m {msg} --no-edit"
+
+# Multi-level pass-through
+docker run --enhance-logs nginx # ✅ Matches specific enhancement route
+docker run -d nginx            # ✅ Falls back to "docker run {*args}"
+git push origin main           # ✅ Falls back to "git {*args}"
 ```
 
 ## Next Steps
 
-1. **Immediate** - Run through test-scenarios.sh and fix any failing tests
-2. **Option Normalization** - Implement order-independent option matching
-3. **Real Command Building** - Implement proper `ConvertToCommandDescriptor`
-4. **Help Integration** - Make route-based commands appear in help
-5. **Multi-level Pass-through** - Support enhancement scenarios
+1. **Real Command Building** - Implement proper `ConvertToCommandDescriptor` for actual execution
+2. **Help Integration** - Make route-based commands appear in help
+3. **Performance Optimization** - Consider compiling route patterns
+4. **Additional Constraints** - Support type constraints like `{id:int}`
+5. **Attribute Routing** - Add `[Route("pattern")]` attribute support
 
 ## Critical Context for After Memory Compaction
 
@@ -139,7 +150,24 @@ git commit -m "test"          # ❌ No route for short form (only have --message
 
 5. **Debug output is intentional** - The `[MATCHING]`, `[TRYING]`, etc. output helps trace route matching.
 
+## Implementation Status
+
+### Completed ✅
+- Route pattern syntax design
+- Core route matching with segments
+- Option order independence
+- Option aliases with explicit syntax
+- Multi-level pass-through patterns
+- Specificity-based route ordering
+- Echo-based testing approach
+- Composite resolver for migration
+- Enhancement scenario examples
+
+### Samples Created
+- `/samples/MigrationTestApp/` - Demonstrates hybrid old/new commands
+- `/samples/EnhancementScenarios/` - Real-world CLI enhancement examples
+
 ## Branch Information
-- Branch name: `dispatcher-experiment`
+- Branch name: `default-command`
 - Main focus: Route-based command resolution as alternative to hierarchical sub-commands
 - Inspired by ASP.NET Core routing patterns
