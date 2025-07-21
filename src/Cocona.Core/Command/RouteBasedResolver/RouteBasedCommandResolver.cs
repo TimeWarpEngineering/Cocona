@@ -243,20 +243,21 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         );
     }
     
-    private void ConsumeCatchAllArgs(ParameterSegment catchAllParam, IReadOnlyList<string> args, 
-        int startIndex, Dictionary<string, string> extractedValues, out int consumedArgs)
+    private void ConsumeCatchAllArgs
+    (
+      ParameterSegment catchAllParam,
+      IReadOnlyList<string> args,
+      int startIndex,
+      Dictionary<string, string> extractedValues,
+      out int consumedArgs
+    )
     {
-        var remaining = new List<string>();
-        for (int j = startIndex; j < args.Count; j++)
-        {
-            remaining.Add(args[j]);
-        }
+        consumedArgs = args.Count;
         
-        if (remaining.Count > 0)
+        if (startIndex < args.Count)
         {
+            var remaining = args.Skip(startIndex);
             extractedValues[catchAllParam.Name] = string.Join(" ", remaining);
         }
-        
-        consumedArgs = args.Count;
     }
 }
