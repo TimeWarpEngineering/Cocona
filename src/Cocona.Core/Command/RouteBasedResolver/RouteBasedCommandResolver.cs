@@ -140,19 +140,13 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
             
             // Regular segment matching
             if (i >= args.Count || args[i].StartsWith("-"))
-            {
                 return false; // Not enough args or hit an option
-            }
             
             if (!segment.TryMatch(args[i], out var value))
-            {
                 return false;
-            }
             
             if (value != null && segment is ParameterSegment ps)
-            {
                 extractedValues[ps.Name] = value;
-            }
             
             consumedArgs++;
         }
@@ -167,9 +161,7 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         
         // If no required options, we're good
         if (optionSegments.Length == 0)
-        {
             return true;
-        }
         
         // Check each required option segment
         foreach (var optionSegment in optionSegments)
