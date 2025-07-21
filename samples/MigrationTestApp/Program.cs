@@ -75,6 +75,15 @@ app.AddRoute("git branch {name}", (string name) => Console.WriteLine($"[ROUTE] C
 // Test 8: Route with catch-all
 app.AddRoute("docker {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Docker passthrough: {string.Join(" ", args)}"));
 
+// Test 9: Multi-level pass-through (enhancement scenario)
+app.AddRoute("docker run --enhance-logs {image}", (string image) => Console.WriteLine($"[ROUTE] Enhanced docker run with logging for image: {image}"));
+app.AddRoute("docker run {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Docker run passthrough: {string.Join(" ", args)}"));
+
+// Test 10: Git enhancement scenario
+app.AddRoute("git commit --verbose --enhanced", () => Console.WriteLine($"[ROUTE] Enhanced git commit with extra features"));
+app.AddRoute("git commit {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Git commit passthrough: {string.Join(" ", args)}"));
+app.AddRoute("git {*args}", (string[] args) => Console.WriteLine($"[ROUTE] Git passthrough: {string.Join(" ", args)}"));
+
 app.Run();
 
 // Echo handler for testing route matching
