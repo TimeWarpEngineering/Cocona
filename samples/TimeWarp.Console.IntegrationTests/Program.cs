@@ -21,8 +21,6 @@ builder.AddRoute("git commit --amend", () => Console.WriteLine("Amending previou
 builder.AddRoute("git commit --amend --no-edit", () => Console.WriteLine("Amending without editing message"));
 
 // Test 4: Options with Values
-builder.AddRoute("git commit --message {message}", (string message) => 
-    Console.WriteLine($"Committing with message: {message}"));
 builder.AddRoute("git log --max-count {count:int}", (int count) => 
     Console.WriteLine($"Showing last {count} commits"));
 

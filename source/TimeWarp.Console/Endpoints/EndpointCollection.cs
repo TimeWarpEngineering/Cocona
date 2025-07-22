@@ -35,6 +35,17 @@ public class EndpointCollection : IEnumerable<RouteEndpoint>
         
         lock (_lock)
         {
+            // Check for duplicate routes
+            var existingRoute = _endpoints.FirstOrDefault(e => 
+                e.RoutePattern.Equals(endpoint.RoutePattern, StringComparison.OrdinalIgnoreCase));
+            
+            if (existingRoute != null)
+            {
+                // Warn about duplicate route
+                System.Console.Error.WriteLine($"Warning: Duplicate route pattern '{endpoint.RoutePattern}' detected. The new handler will override the previous one.");
+                _endpoints.Remove(existingRoute);
+            }
+            
             _endpoints.Add(endpoint);
             // Sort by Order descending (higher order = higher priority)
             // Then by Specificity descending for routes with same order
