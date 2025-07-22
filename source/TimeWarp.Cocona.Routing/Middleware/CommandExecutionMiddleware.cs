@@ -9,12 +9,12 @@ namespace TimeWarp.Cocona.Routing.Middleware;
 /// </summary>
 public class CommandExecutionMiddleware : CommandDispatcherMiddleware
 {
-    private readonly CommandExecutor _commandExecutor;
+    private readonly IServiceProvider _serviceProvider;
     
-    public CommandExecutionMiddleware(CommandDispatchDelegate next, CommandExecutor commandExecutor) 
+    public CommandExecutionMiddleware(CommandDispatchDelegate next, IServiceProvider serviceProvider) 
         : base(next)
     {
-        _commandExecutor = commandExecutor ?? throw new ArgumentNullException(nameof(commandExecutor));
+        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
     }
     
     public override async ValueTask<int> DispatchAsync(CommandDispatchContext ctx)
@@ -45,10 +45,14 @@ public class CommandExecutionMiddleware : CommandDispatcherMiddleware
                 }
             }
             
+            
             try
             {
+                // Get CommandExecutor from the service provider
+                var commandExecutor = _serviceProvider.GetRequiredService<CommandExecutor>();
+                
                 // Execute through CommandExecutor
-                var result = await _commandExecutor.ExecuteCommandAsync(
+                var result = await commandExecutor.ExecuteCommandAsync(
                     commandType, 
                     extractedValues, 
                     ctx.CancellationToken);

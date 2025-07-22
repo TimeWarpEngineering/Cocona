@@ -273,7 +273,24 @@ public class RouteCommandMapper
         
         var argumentOrder = 0;
         
-        // Map each property to a parameter descriptor
+        // First, build a set of all parameter names in the route
+        var routeParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var segment in endpoint.ParsedRoute.PositionalTemplate)
+        {
+            if (segment is ParameterSegment paramSegment)
+            {
+                routeParameterNames.Add(paramSegment.Name);
+            }
+        }
+        foreach (var optionSegment in endpoint.ParsedRoute.OptionSegments)
+        {
+            if (!string.IsNullOrEmpty(optionSegment.ValueParameterName))
+            {
+                routeParameterNames.Add(optionSegment.ValueParameterName);
+            }
+        }
+        
+        // Map each property to a parameter descriptor if it matches a route parameter
         foreach (var property in properties)
         {
             if (!property.CanWrite)
@@ -283,7 +300,7 @@ public class RouteCommandMapper
             var propertyType = property.PropertyType;
             
             // Check if this property matches a route parameter
-            if (extractedValues.ContainsKey(paramName))
+            if (routeParameterNames.Contains(paramName))
             {
                 // Check for type constraints in the route
                 var effectiveType = GetEffectivePropertyType(endpoint.ParsedRoute, paramName, propertyType);

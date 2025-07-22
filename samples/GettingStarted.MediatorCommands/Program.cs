@@ -15,12 +15,12 @@ using TimeWarp.Mediator;
 var builder = CoconaApp.CreateBuilder(args);
 
 // Add TimeWarp.Mediator
-builder.Services.AddScoped<IMediator, Mediator>();
+builder.Services.AddSingleton<IMediator, Mediator>();
 
 // Register handlers and validators
-builder.Services.AddScoped<IRequestHandler<CreateUserCommand, CreateUserResponse>, CreateUserHandler>();
-builder.Services.AddScoped<IRequestHandler<CalculateCommand, CalculateResponse>, CalculateHandler>();
-builder.Services.AddScoped<IValidator<CreateUserCommand>, CreateUserValidator>();
+builder.Services.AddSingleton<IRequestHandler<CreateUserCommand, CreateUserResponse>, CreateUserHandler>();
+builder.Services.AddSingleton<IRequestHandler<CalculateCommand, CalculateResponse>, CalculateHandler>();
+builder.Services.AddSingleton<IValidator<CreateUserCommand>, CreateUserValidator>();
 
 // Enable route-based command resolution
 builder.Services.AddCoconaRoutingExclusive();
@@ -65,3 +65,4 @@ app.AddRoute("--help", () =>
 //    - Async execution with cancellation support
 
 app.Run();
+return 0;
