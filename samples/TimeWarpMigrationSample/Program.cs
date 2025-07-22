@@ -1,5 +1,8 @@
 using Cocona;
+using Microsoft.Extensions.DependencyInjection;
 using TimeWarp.Cocona.Routing;
+using TimeWarp.Cocona.Routing.Endpoints;
+using TimeWarp.Cocona.Routing.Help;
 
 var builder = CoconaApp.CreateBuilder(args);
 
@@ -17,6 +20,18 @@ app.AddRoute("status", () => Console.WriteLine("Route: status command"), "Show a
 app.AddRoute("git status", () => Console.WriteLine("Route: git status"), "Show the working tree status");
 app.AddRoute("git commit --message {message}", (string message) => 
     Console.WriteLine($"Route: git commit --message \"{message}\""), "Commit changes with a message");
+
+// Add help as a regular route - shows all available routes
+app.AddRoute("--help", () => 
+{
+    var endpointBuilder = app.Services.GetRequiredService<IEndpointCollectionBuilder>();
+    var helpProvider = new RouteHelpProvider(endpointBuilder.EndpointCollection);
+    helpProvider.ShowHelp();
+}, "Show help for all commands");
+
+// You can also add specific help for individual commands
+app.AddRoute("git --help", () => Console.WriteLine("Git commands: status, commit, push, pull"), "Show help for git commands");
+app.AddRoute("git status --help", () => Console.WriteLine("git status - Show the working tree status"), "Show help for git status");
 
 // Add traditional Cocona commands
 app.AddCommand("version", () => Console.WriteLine("Traditional: version command"));
