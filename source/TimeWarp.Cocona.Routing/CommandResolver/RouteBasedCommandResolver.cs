@@ -16,6 +16,26 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
     
     public CommandResolverResult ParseAndResolve(CommandCollection commandCollection, IReadOnlyList<string> args)
     {
+        // Check if help is requested
+        if (args.Any(a => a == "--help" || a == "-h"))
+        {
+            // Create a help command descriptor
+            var helpCommand = CreateHelpCommand();
+            var parsedCommandLine = new ParsedCommandLine(
+                Array.Empty<CommandOption>(),
+                Array.Empty<CommandArgument>(),
+                Array.Empty<string>()
+            );
+            
+            return new CommandResolverResult(
+                success: true,
+                commandCollection: commandCollection,
+                parsedCommandLine: parsedCommandLine,
+                matchedCommand: helpCommand,
+                subCommandStack: Array.Empty<CommandDescriptor>()
+            );
+        }
+        
         // Try to match against route endpoints
         var matchResult = MatchRoute(args);
         
@@ -185,5 +205,32 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
         }
         
         return true;
+    }
+    
+    private CommandDescriptor CreateHelpCommand()
+    {
+        // Create a delegate that shows help
+        Action showHelp = () =>
+        {
+            var helpProvider = new RouteHelpProvider(_endpoints);
+            helpProvider.ShowHelp();
+        };
+        
+        // Create a command descriptor for the help command
+        return new CommandDescriptor(
+            methodInfo: showHelp.Method,
+            target: showHelp.Target,
+            name: "help",
+            aliases: Array.Empty<string>(),
+            description: "Show help for all available routes",
+            metadata: Array.Empty<object>(),
+            parameters: Array.Empty<ICommandParameterDescriptor>(),
+            options: Array.Empty<CommandOptionDescriptor>(),
+            arguments: Array.Empty<CommandArgumentDescriptor>(),
+            overloads: Array.Empty<CommandOverloadDescriptor>(),
+            optionLikeCommands: Array.Empty<CommandOptionLikeCommandDescriptor>(),
+            flags: CommandFlags.None,
+            subCommands: null
+        );
     }
 }

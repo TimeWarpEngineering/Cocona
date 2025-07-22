@@ -13,10 +13,10 @@ Console.WriteLine("This demonstrates both routing and traditional commands worki
 Console.WriteLine();
 
 // Add some route-based commands
-app.AddRoute("status", () => Console.WriteLine("Route: status command"));
-app.AddRoute("git status", () => Console.WriteLine("Route: git status"));
+app.AddRoute("status", () => Console.WriteLine("Route: status command"), "Show application status");
+app.AddRoute("git status", () => Console.WriteLine("Route: git status"), "Show the working tree status");
 app.AddRoute("git commit --message {message}", (string message) => 
-    Console.WriteLine($"Route: git commit --message \"{message}\""));
+    Console.WriteLine($"Route: git commit --message \"{message}\""), "Commit changes with a message");
 
 // Add traditional Cocona commands
 app.AddCommand("version", () => Console.WriteLine("Traditional: version command"));
