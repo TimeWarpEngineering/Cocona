@@ -81,26 +81,35 @@ public class TimeWarpCli
         return 0;
     }
     
-    private Task<int> ExecuteDelegate(ResolverResult result)
+    private async Task<int> ExecuteDelegate(ResolverResult result)
     {
-        // For now, just execute parameterless delegates
-        // We can add parameter binding later if needed
         if (result.MatchedEndpoint?.Handler is Delegate del)
         {
-            if (del.Method.GetParameters().Length == 0)
+            try
             {
-                del.DynamicInvoke();
-                return Task.FromResult(0);
+                var typeConverterRegistry = _serviceProvider.GetRequiredService<ITypeConverterRegistry>();
+                var returnValue = ParameterBinding.DelegateParameterBinder.InvokeWithParameters(
+                    del, 
+                    result.ExtractedValues, 
+                    typeConverterRegistry,
+                    _serviceProvider);
+                
+                // Handle async delegates
+                if (returnValue is Task task)
+                {
+                    await task;
+                }
+                
+                return 0;
             }
-            else
+            catch (Exception ex)
             {
-                // TODO: Add parameter binding for delegates
-                System.Console.Error.WriteLine("Delegate parameter binding not yet implemented");
-                return Task.FromResult(1);
+                System.Console.Error.WriteLine($"Error executing delegate: {ex.Message}");
+                return 1;
             }
         }
         
-        return Task.FromResult(1);
+        return 1;
     }
     
     private void ShowAvailableCommands()

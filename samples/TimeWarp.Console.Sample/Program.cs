@@ -17,6 +17,11 @@ builder.AddRoute("echo {message}", (string message) =>
     Console.WriteLine($"Echo: {message}");
 }, "Echo a message back");
 
+builder.AddRoute("proxy {command} {*args}", (string command, string[] args) =>
+{
+    Console.WriteLine($"Would execute: {command} {string.Join(" ", args)}");
+}, "Proxy command execution");
+
 builder.AddRoute<CalculateCommand, CalculateResponse>("calc {value1:double} {value2:double} --operation {operation}",
     "Perform calculation (operations: add, subtract, multiply, divide)");
 

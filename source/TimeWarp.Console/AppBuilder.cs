@@ -25,25 +25,7 @@ public class AppBuilder
     /// <summary>
     /// Adds a delegate-based route.
     /// </summary>
-    public AppBuilder AddRoute(string pattern, Action handler, string? description = null)
-    {
-        var endpoint = new RouteEndpoint
-        {
-            RoutePattern = pattern,
-            ParsedRoute = RoutePatternParser.Parse(pattern),
-            Handler = handler,
-            Method = handler.Method,
-            Description = description
-        };
-        
-        _endpoints.Add(endpoint);
-        return this;
-    }
-    
-    /// <summary>
-    /// Adds a delegate-based route with parameters.
-    /// </summary>
-    public AppBuilder AddRoute<T>(string pattern, Action<T> handler, string? description = null)
+    public AppBuilder AddRoute(string pattern, Delegate handler, string? description = null)
     {
         var endpoint = new RouteEndpoint
         {
