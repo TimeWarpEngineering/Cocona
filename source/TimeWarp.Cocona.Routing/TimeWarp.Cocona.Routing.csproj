@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    
+    <!-- Package Information -->
+    <PackageId>TimeWarp.Cocona.Routing</PackageId>
+    <Version>1.0.0-alpha.1</Version>
+    <Authors>Steven T. Cramer</Authors>
+    <Company>TimeWarp Engineering</Company>
+    <Description>Route-based command resolution for Cocona CLI framework. Provides pattern-based command matching inspired by modern CLI tools.</Description>
+    <PackageTags>cli;console;routing;cocona;command-line;route-based</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/TimeWarpEngineering/Cocona</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/TimeWarpEngineering/Cocona</PackageProjectUrl>
+    
+    <!-- Build Configuration -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- For now, reference the local Cocona.Core project -->
+    <ProjectReference Include="../../src/Cocona.Core/Cocona.Core.csproj" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TimeWarp.Cocona.Routing.Tests" />
+  </ItemGroup>
+
+</Project>
