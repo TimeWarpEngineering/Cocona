@@ -40,4 +40,10 @@ public class RouteEndpoint
     /// Gets or sets a user-friendly description of this endpoint.
     /// </summary>
     public string? Description { get; set; }
+    
+    /// <summary>
+    /// Gets or sets the command type if this is a command-based route (using Mediator pattern).
+    /// If null, this is a delegate-based route.
+    /// </summary>
+    public Type? CommandType { get; set; }
 }

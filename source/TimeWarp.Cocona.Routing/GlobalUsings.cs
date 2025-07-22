@@ -12,7 +12,8 @@ global using Cocona.Command;
 global using Cocona.Command.Dispatcher;
 global using Cocona.CommandLine;
 
-// TimeWarp.Cocona.Routing namespaces
+// TimeWarp namespaces
+global using TimeWarp.Mediator;
 global using TimeWarp.Cocona.Routing.CommandResolver;
 global using TimeWarp.Cocona.Routing.Endpoints;
 global using TimeWarp.Cocona.Routing.Help;

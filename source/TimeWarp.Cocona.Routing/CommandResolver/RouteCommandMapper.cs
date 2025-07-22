@@ -16,6 +16,12 @@ public class RouteCommandMapper
     /// </summary>
     public CommandDescriptor ConvertToCommandDescriptor(RouteEndpoint endpoint, Dictionary<string, string> extractedValues)
     {
+        // For command-based routes, create a special descriptor
+        if (endpoint.CommandType != null)
+        {
+            return ConvertCommandTypeToDescriptor(endpoint, extractedValues);
+        }
+        
         // Extract command name from route pattern
         var commandName = DeriveCommandName(endpoint.ParsedRoute);
         var description = endpoint.Description ?? string.Empty;
@@ -251,5 +257,111 @@ public class RouteCommandMapper
         
         // No constraint found, use parameter's declared type
         return param.ParameterType;
+    }
+    
+    private CommandDescriptor ConvertCommandTypeToDescriptor(RouteEndpoint endpoint, Dictionary<string, string> extractedValues)
+    {
+        var commandName = DeriveCommandName(endpoint.ParsedRoute);
+        var description = endpoint.Description ?? string.Empty;
+        
+        // For command types, we need to map route parameters to command properties
+        var commandType = endpoint.CommandType!;
+        var properties = commandType.GetProperties();
+        var parameters = new List<ICommandParameterDescriptor>();
+        var options = new List<CommandOptionDescriptor>();
+        var arguments = new List<CommandArgumentDescriptor>();
+        
+        var argumentOrder = 0;
+        
+        // Map each property to a parameter descriptor
+        foreach (var property in properties)
+        {
+            if (!property.CanWrite)
+                continue;
+                
+            var paramName = property.Name;
+            var propertyType = property.PropertyType;
+            
+            // Check if this property matches a route parameter
+            if (extractedValues.ContainsKey(paramName))
+            {
+                // Check for type constraints in the route
+                var effectiveType = GetEffectivePropertyType(endpoint.ParsedRoute, paramName, propertyType);
+                var isOption = IsParameterAnOption(endpoint.ParsedRoute, paramName);
+                
+                if (isOption)
+                {
+                    var shortName = GetOptionShortName(endpoint.ParsedRoute, paramName);
+                    var optionDescriptor = new CommandOptionDescriptor(
+                        optionType: effectiveType,
+                        name: paramName,
+                        shortName: shortName,
+                        description: string.Empty,
+                        defaultValue: CoconaDefaultValue.None,
+                        valueName: null,
+                        flags: CommandOptionFlags.None,
+                        parameterAttributes: Array.Empty<Attribute>()
+                    );
+                    
+                    options.Add(optionDescriptor);
+                    parameters.Add(optionDescriptor);
+                }
+                else
+                {
+                    var argumentDescriptor = new CommandArgumentDescriptor(
+                        argumentType: effectiveType,
+                        name: paramName,
+                        order: argumentOrder++,
+                        description: string.Empty,
+                        defaultValue: CoconaDefaultValue.None,
+                        parameterAttributes: Array.Empty<Attribute>()
+                    );
+                    
+                    arguments.Add(argumentDescriptor);
+                    parameters.Add(argumentDescriptor);
+                }
+            }
+        }
+        
+        // Create a special method info that represents command execution
+        var executeMethod = typeof(CommandExecutor).GetMethod(nameof(CommandExecutor.ExecuteCommandAsync))!;
+        
+        return new CommandDescriptor(
+            methodInfo: executeMethod,
+            target: null,
+            name: commandName,
+            aliases: Array.Empty<string>(),
+            description: description,
+            metadata: endpoint.Metadata.Append(endpoint.CommandType!).ToArray(),
+            parameters: parameters,
+            options: options,
+            arguments: arguments,
+            overloads: Array.Empty<CommandOverloadDescriptor>(),
+            optionLikeCommands: Array.Empty<CommandOptionLikeCommandDescriptor>(),
+            flags: CommandFlags.None,
+            subCommands: null
+        );
+    }
+    
+    private Type GetEffectivePropertyType(ParsedRoute parsedRoute, string propertyName, Type propertyType)
+    {
+        // Look for the property in positional template
+        foreach (var segment in parsedRoute.PositionalTemplate)
+        {
+            if (segment is ParameterSegment paramSegment && 
+                string.Equals(paramSegment.Name, propertyName, StringComparison.OrdinalIgnoreCase) && 
+                !string.IsNullOrEmpty(paramSegment.Constraint))
+            {
+                // Get the converter for this constraint
+                var converter = _typeConverterRegistry.GetConverterByConstraint(paramSegment.Constraint);
+                if (converter != null)
+                {
+                    return converter.TargetType;
+                }
+            }
+        }
+        
+        // No constraint found, use property's declared type
+        return propertyType;
     }
 }

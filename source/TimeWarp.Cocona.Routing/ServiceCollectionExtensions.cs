@@ -22,6 +22,9 @@ public static class ServiceCollectionExtensions
         // Register type conversion
         services.TryAddSingleton<ITypeConverterRegistry, TypeConverterRegistry>();
         
+        // Register command executor for Mediator integration
+        services.TryAddSingleton<CommandExecutor>();
+        
         // Register the route-based resolver
         services.TryAddSingleton<RouteBasedCommandResolver>();
         
@@ -58,6 +61,9 @@ public static class ServiceCollectionExtensions
         
         // Register type conversion
         services.TryAddSingleton<ITypeConverterRegistry, TypeConverterRegistry>();
+        
+        // Register command executor for Mediator integration
+        services.TryAddSingleton<CommandExecutor>();
         
         // Register the route-based resolver
         services.TryAddSingleton<RouteBasedCommandResolver>();
