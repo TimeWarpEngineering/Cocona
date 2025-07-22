@@ -29,10 +29,8 @@ public class ParameterSegment : RouteSegment
     
     public override bool TryMatch(string arg, out string? extractedValue)
     {
-        // For now, always match and extract the value
-        // TODO: Apply constraints when implemented
         extractedValue = arg;
-        return true;
+        return true; // Constraint validation happens during parameter binding
     }
     
     public override string ToDisplayString()

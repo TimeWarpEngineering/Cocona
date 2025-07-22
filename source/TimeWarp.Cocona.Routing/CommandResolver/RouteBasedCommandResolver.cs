@@ -8,10 +8,10 @@ public class RouteBasedCommandResolver : ICoconaCommandResolver
     private readonly EndpointCollection _endpoints;
     private readonly RouteCommandMapper _mapper;
     
-    public RouteBasedCommandResolver(EndpointCollection endpoints)
+    public RouteBasedCommandResolver(EndpointCollection endpoints, ITypeConverterRegistry typeConverterRegistry)
     {
         _endpoints = endpoints ?? throw new ArgumentNullException(nameof(endpoints));
-        _mapper = new RouteCommandMapper();
+        _mapper = new RouteCommandMapper(typeConverterRegistry);
     }
     
     public CommandResolverResult ParseAndResolve(CommandCollection commandCollection, IReadOnlyList<string> args)

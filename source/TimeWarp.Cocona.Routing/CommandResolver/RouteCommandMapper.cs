@@ -5,6 +5,12 @@ namespace TimeWarp.Cocona.Routing.CommandResolver;
 /// </summary>
 public class RouteCommandMapper
 {
+    private readonly ITypeConverterRegistry _typeConverterRegistry;
+    
+    public RouteCommandMapper(ITypeConverterRegistry typeConverterRegistry)
+    {
+        _typeConverterRegistry = typeConverterRegistry ?? throw new ArgumentNullException(nameof(typeConverterRegistry));
+    }
     /// <summary>
     /// Converts a route endpoint and extracted values to a CommandDescriptor.
     /// </summary>
@@ -27,6 +33,8 @@ public class RouteCommandMapper
             // Check if this parameter matches an extracted value
             if (extractedValues.ContainsKey(param.Name!))
             {
+                // Get parameter type considering constraints
+                var effectiveType = GetEffectiveParameterType(endpoint.ParsedRoute, param);
                 // Determine if this is an option or argument based on the route pattern
                 var isOption = IsParameterAnOption(endpoint.ParsedRoute, param.Name!);
                 
@@ -40,7 +48,7 @@ public class RouteCommandMapper
                         : CoconaDefaultValue.None;
                     
                     var optionDescriptor = new CommandOptionDescriptor(
-                        optionType: param.ParameterType,
+                        optionType: effectiveType,
                         name: optionName,
                         shortName: shortName,
                         description: string.Empty,
@@ -61,7 +69,7 @@ public class RouteCommandMapper
                         : CoconaDefaultValue.None;
                     
                     var argumentDescriptor = new CommandArgumentDescriptor(
-                        argumentType: param.ParameterType,
+                        argumentType: effectiveType,
                         name: param.Name!,
                         order: argumentOrder++,
                         description: string.Empty,
@@ -216,5 +224,32 @@ public class RouteCommandMapper
         }
         
         return true;
+    }
+    
+    private Type GetEffectiveParameterType(ParsedRoute parsedRoute, ParameterInfo param)
+    {
+        // Check if parameter has a type constraint in the route
+        var parameterName = param.Name!;
+        
+        // Look for the parameter in positional template
+        foreach (var segment in parsedRoute.PositionalTemplate)
+        {
+            if (segment is ParameterSegment paramSegment && 
+                paramSegment.Name == parameterName && 
+                !string.IsNullOrEmpty(paramSegment.Constraint))
+            {
+                // Get the converter for this constraint
+                var converter = _typeConverterRegistry.GetConverterByConstraint(paramSegment.Constraint);
+                if (converter != null)
+                {
+                    return converter.TargetType;
+                }
+            }
+        }
+        
+        // TODO: Add constraint support for option values when OptionSegment supports it
+        
+        // No constraint found, use parameter's declared type
+        return param.ParameterType;
     }
 }

@@ -19,6 +19,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<EndpointCollection>();
         services.TryAddSingleton<IEndpointCollectionBuilder, DefaultEndpointCollectionBuilder>();
         
+        // Register type conversion
+        services.TryAddSingleton<ITypeConverterRegistry, TypeConverterRegistry>();
+        
         // Register the route-based resolver
         services.TryAddSingleton<RouteBasedCommandResolver>();
         
@@ -26,7 +29,8 @@ public static class ServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<ICoconaCommandResolver>(sp =>
         {
             var endpointCollection = sp.GetRequiredService<EndpointCollection>();
-            var routeBasedResolver = new RouteBasedCommandResolver(endpointCollection);
+            var typeConverterRegistry = sp.GetRequiredService<ITypeConverterRegistry>();
+            var routeBasedResolver = new RouteBasedCommandResolver(endpointCollection, typeConverterRegistry);
             
             // Create the traditional Cocona resolver for fallback
             var commandLineParser = sp.GetRequiredService<ICoconaCommandLineParser>();
@@ -52,6 +56,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<EndpointCollection>();
         services.TryAddSingleton<IEndpointCollectionBuilder, DefaultEndpointCollectionBuilder>();
         
+        // Register type conversion
+        services.TryAddSingleton<ITypeConverterRegistry, TypeConverterRegistry>();
+        
         // Register the route-based resolver
         services.TryAddSingleton<RouteBasedCommandResolver>();
         
@@ -59,7 +66,8 @@ public static class ServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<ICoconaCommandResolver>(sp =>
         {
             var endpointCollection = sp.GetRequiredService<EndpointCollection>();
-            return new RouteBasedCommandResolver(endpointCollection);
+            var typeConverterRegistry = sp.GetRequiredService<ITypeConverterRegistry>();
+            return new RouteBasedCommandResolver(endpointCollection, typeConverterRegistry);
         }));
         
         return services;

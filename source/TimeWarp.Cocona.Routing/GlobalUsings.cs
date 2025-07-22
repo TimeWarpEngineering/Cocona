@@ -18,3 +18,4 @@ global using TimeWarp.Cocona.Routing.Endpoints;
 global using TimeWarp.Cocona.Routing.Help;
 global using TimeWarp.Cocona.Routing.Parsing;
 global using TimeWarp.Cocona.Routing.Parsing.Segments;
+global using TimeWarp.Cocona.Routing.TypeConversion;
