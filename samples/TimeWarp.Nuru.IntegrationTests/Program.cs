@@ -75,9 +75,9 @@ builder.AddRoute("git commit --message {message} --amend", (string message) =>
 
 // Test 10: Option Aliases
 builder.AddRoute("git commit -m {message}", (string message) => 
-    Console.WriteLine($"Commit (short): {message}"));
+    Console.WriteLine($"Creating commit with message: {message} (using -m shorthand)"));
 builder.AddRoute("git commit --message {message}", (string message) => 
-    Console.WriteLine($"Commit (long): {message}"));
+    Console.WriteLine($"Creating commit with message: {message} (using --message flag)"));
 
 // Test 11: Ultimate Catch-All
 builder.AddRoute("{*everything}", (string[] everything) => 
