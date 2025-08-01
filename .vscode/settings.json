@@ -1,5 +1,25 @@
 {
   "cSpell.words": [
     "Cocona"
-  ]
+  ],
+  "workbench.colorCustomizations": {
+    "activityBar.activeBackground": "#fdbb1b",
+    "activityBar.background": "#fdbb1b",
+    "activityBar.foreground": "#15202b",
+    "activityBar.inactiveForeground": "#15202b99",
+    "activityBarBadge.background": "#019e70",
+    "activityBarBadge.foreground": "#e7e7e7",
+    "commandCenter.border": "#15202b99",
+    "sash.hoverBorder": "#fdbb1b",
+    "statusBar.background": "#e3a102",
+    "statusBar.foreground": "#15202b",
+    "statusBarItem.hoverBackground": "#b07d02",
+    "statusBarItem.remoteBackground": "#e3a102",
+    "statusBarItem.remoteForeground": "#15202b",
+    "titleBar.activeBackground": "#e3a102",
+    "titleBar.activeForeground": "#15202b",
+    "titleBar.inactiveBackground": "#e3a10299",
+    "titleBar.inactiveForeground": "#15202b99"
+  },
+  "peacock.remoteColor": "#e3a102"
 }
